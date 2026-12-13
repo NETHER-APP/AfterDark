@@ -62,7 +62,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v5/,
+assert.match(read("service-worker.js"), /afterdark-web-v6/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -71,6 +71,8 @@ for (const moduleName of ["Inventory.js", "SaveManager.js", "InventoryUI.js"]) {
     "Offline cache is missing " + moduleName + ".");
 }
 assert.match(html, /id="inventoryPanel"/, "Inventory dialog is missing.");
+assert.match(html, /id="inventoryButton"/, "Inventory HUD control is missing.");
+assert.match(read("src/main.js"), /addEventListener\("pointerdown"/, "Inventory must support direct touch activation.");
 assert.match(html, /data-inventory-grid/, "Inventory grid is missing.");
 assert.match(html, /data-upgrade-bag/, "Backpack expansion control is missing.");
 assert.match(html, /data-recipe-list/, "Crafting recipe list is missing.");
