@@ -81,13 +81,11 @@ export class Player {
 
     if (this.action) {
       this.action.time += dt;
-      const impactAt = this.action.type === "chop" ? 0.34 : 0.20;
-      if (!this.action.hit && this.action.time >= impactAt) {
+      if (!this.action.hit && this.action.time >= this.action.impactAt) {
         this.action.hit = true;
         events.push({ type: this.action.type, targetId: this.action.targetId || null });
       }
-      const duration = this.action.type === "chop" ? 0.72 : 0.48;
-      if (this.action.time >= duration) this.action = null;
+      if (this.action.time >= this.action.duration) this.action = null;
     }
 
     const speed = 88;
@@ -122,7 +120,11 @@ export class Player {
     if (this.action || this.energy < 8) return false;
     if (type === "chop" && this.inventory?.equipment?.tool !== "axe") return false;
     if (type !== "chop" && type !== "attack") return false;
-    this.action = { type, targetId, time: 0, hit: false };
+    const duration = type === "chop" ? 0.82 : 0.58;
+    this.action = {
+      type, targetId, time: 0, hit: false,
+      duration, impactAt: type === "chop" ? 0.43 : 0.29
+    };
     this.energy = Math.max(0, this.energy - 8);
     return true;
   }
