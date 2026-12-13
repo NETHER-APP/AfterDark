@@ -233,10 +233,10 @@ export class WorldGenerator {
       if (roll < density) {
         const kind = this.random(gx, gy, 202);
         let type;
-        if (biome === "highland") type = kind < 0.42 ? "rock" : kind < 0.72 ? "pine" : kind < 0.86 ? "sheep" : "deadTree";
-        else if (biome === "wetland") type = kind < 0.24 ? "berryBush" : kind < 0.42 ? "bush" : kind < 0.54 ? "stump" : kind < 0.78 ? "willow" : "deadTree";
-        else if (biome === "meadow") type = kind < 0.28 ? "appleTree" : kind < 0.42 ? "oak" : kind < 0.56 ? "birch" : kind < 0.68 ? "cow" : kind < 0.78 ? "sheep" : kind < 0.86 ? "pig" : kind < 0.94 ? "bush" : "rock";
-        else type = kind < 0.42 ? "pine" : kind < 0.62 ? "oak" : kind < 0.74 ? "berryBush" : kind < 0.82 ? "pig" : kind < 0.91 ? "bush" : "rock";
+        if (biome === "highland") type = kind < 0.20 ? "ironVein" : kind < 0.27 ? "goldVein" : kind < 0.39 ? "coalDeposit" : kind < 0.57 ? "rock" : kind < 0.75 ? "pine" : kind < 0.86 ? "sheep" : "deadTree";
+        else if (biome === "wetland") type = kind < 0.18 ? "fiberPlant" : kind < 0.34 ? "berryBush" : kind < 0.43 ? "coalDeposit" : kind < 0.52 ? "bush" : kind < 0.64 ? "stump" : kind < 0.82 ? "willow" : "deadTree";
+        else if (biome === "meadow") type = kind < 0.18 ? "fiberPlant" : kind < 0.38 ? "appleTree" : kind < 0.50 ? "oak" : kind < 0.60 ? "birch" : kind < 0.70 ? "cow" : kind < 0.79 ? "sheep" : kind < 0.87 ? "pig" : kind < 0.94 ? "bush" : "rock";
+        else type = kind < 0.16 ? "fiberPlant" : kind < 0.36 ? "pine" : kind < 0.53 ? "oak" : kind < 0.65 ? "berryBush" : kind < 0.73 ? "pig" : kind < 0.84 ? "bush" : kind < 0.92 ? "rock" : "coalDeposit";
         objects.push(this.makeObject(x, y, biome, type));
       } else if (roll < density + 0.075) {
         const detail = this.random(gx, gy, 203);
