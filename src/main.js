@@ -127,6 +127,7 @@ async function restoreSavedGame() {
   renderer.shelterLevel = shelterLevel;
   renderer.shelterCondition = shelterCondition;
   renderer.shelterExpansion = shelterExpansion;
+  renderer.shelterFacilities = { ...shelterFacilities };
   if (saved.player) {
     player.x = Number.isFinite(saved.player.x) ? saved.player.x : 0;
     player.y = Number.isFinite(saved.player.y) ? saved.player.y : 0;
@@ -406,6 +407,7 @@ const npcDialog = new NPCDialog(npcRoot, inventory, refreshInventory, showToast,
     renderer.shelterLevel = shelterLevel;
     renderer.shelterCondition = shelterCondition;
     renderer.shelterExpansion = shelterExpansion;
+    renderer.shelterFacilities = { ...shelterFacilities };
     markDirty();
   });
 renderer = new WorldRenderer(canvas, generator, updateLocation, requestRender);
@@ -413,6 +415,7 @@ renderer.removedObjects = removedObjects;
 renderer.shelterLevel = shelterLevel;
 renderer.shelterCondition = shelterCondition;
 renderer.shelterExpansion = shelterExpansion;
+renderer.shelterFacilities = { ...shelterFacilities };
 const cameraControls = new CameraController(canvas, camera, requestRender, { allowPan: false });
 const touchControls = new TouchControls({
   joystick: $("joystick"),
@@ -465,7 +468,7 @@ seedButton.addEventListener("click", () => {
   inventory.restore(Inventory.starter().toJSON());
   shelterLevel = 0; shelterCondition = 72; shelterExpansion = 0;
   shelterFacilities = { storage: false, workbench: false, rainCollector: false };
-  renderer.shelterLevel = 0; renderer.shelterCondition = 72; renderer.shelterExpansion = 0;
+  renderer.shelterLevel = 0; renderer.shelterCondition = 72; renderer.shelterExpansion = 0; renderer.shelterFacilities = { ...shelterFacilities };
   stopChopHold();
   renderer.generator = generator;
   renderer.chunkSurfaces.clear();
