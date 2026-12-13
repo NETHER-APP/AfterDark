@@ -21,7 +21,7 @@
         <div class="brand-mark" aria-hidden="true">A</div>
         <section class="survival-panel" aria-label="Status karakter">
           <div class="panel-heading"><strong>AFTERDARK</strong><span>DAY 01</span></div>
-          <div class="meter-row"><span>HP</span><div class="meter health"><i id="healthBar"></i></div><b>100</b></div>
+          <div class="meter-row"><span>HP</span><div class="meter health"><i id="healthBar"></i></div><b id="healthCount">100</b></div>
           <div class="meter-row"><span>STAMINA</span><div class="meter stamina"><i id="energyBar"></i></div></div>
         </section>
       </div>
@@ -31,6 +31,7 @@
           <span class="location-dot"></span>
           <div><strong id="biomeLabel">PINEWOOD</strong><small id="coordLabel">0 · 0</small></div>
         </div>
+        <button id="inventoryButton" class="icon-button inventory-open" type="button" aria-label="Buka inventory" title="Inventory">▦</button>
         <button id="menuToggle" class="icon-button" type="button" aria-label="Buka menu" title="Menu">☰</button>
         <nav id="menuPanel" class="menu-panel" aria-label="Menu dunia" hidden>
           <button id="seedButton" type="button">WORLD SEED</button>
@@ -67,6 +68,57 @@
         <span class="action-glyph">⌁</span><small>CHOP</small>
       </button>
     </div>
+
+    <div class="quickbar" id="quickbar" role="group" aria-label="Quick access inventory">
+      <button class="quick-slot active" data-quick-slot="0" type="button" aria-label="Quick slot 1"><kbd>1</kbd><span>🧪</span></button>
+      <button class="quick-slot" data-quick-slot="1" type="button" aria-label="Quick slot 2"><kbd>2</kbd><span>🫐</span></button>
+      <button class="quick-slot" data-quick-slot="2" type="button" aria-label="Quick slot 3"><kbd>3</kbd><span>·</span></button>
+      <button class="quick-slot" data-quick-slot="3" type="button" aria-label="Quick slot 4"><kbd>4</kbd><span>·</span></button>
+      <button class="quick-slot" data-quick-slot="4" type="button" aria-label="Quick slot 5"><kbd>5</kbd><span>·</span></button>
+    </div>
+
+    <section id="inventoryPanel" class="inventory-overlay" hidden aria-label="Inventory">
+      <div class="inventory-window" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
+        <header class="inventory-header">
+          <div><small>PLAYER STORAGE</small><h2 id="inventoryTitle">INVENTORY</h2></div>
+          <div class="inventory-header-right"><span class="currency-pill">◈ <b data-inventory-currency>20</b></span><button data-close-inventory type="button" aria-label="Tutup inventory">×</button></div>
+        </header>
+        <nav class="inventory-tabs" aria-label="Inventory tabs">
+          <button data-inventory-tab="items" class="active" type="button">ITEMS</button>
+          <button data-inventory-tab="craft" type="button">CRAFTING</button>
+          <button data-sort-inventory type="button">SORT ↕</button>
+        </nav>
+        <div data-tab-items-panel class="inventory-tab-panel">
+          <div class="inventory-workspace">
+            <section class="inventory-storage">
+              <div class="section-label"><span>BACKPACK</span><span data-inventory-weight>0 / 60 KG</span></div>
+              <div class="inventory-grid" data-inventory-grid></div>
+            </section>
+            <aside class="inventory-side">
+              <section class="equipment-card">
+                <div class="section-label">EQUIPPED</div>
+                <div data-equipment></div>
+              </section>
+              <section class="item-detail-card">
+                <div class="section-label">SELECTED ITEM</div>
+                <div data-item-details><h3>Pilih item</h3><p>Pilih slot untuk melihat detail dan aksi item.</p></div>
+                <div class="item-actions">
+                  <button data-item-use type="button" disabled>USE</button>
+                  <button data-item-equip type="button" disabled>EQUIP</button>
+                  <button data-item-quick type="button" disabled>QUICK SLOT</button>
+                  <button data-item-drop type="button" disabled>DROP 1</button>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </div>
+        <div data-tab-craft-panel class="inventory-tab-panel" hidden>
+          <div class="section-label">AVAILABLE RECIPES</div>
+          <div class="recipe-list" data-recipe-list></div>
+        </div>
+        <footer class="inventory-footer"><span>24 SLOTS · STACKABLE ITEMS</span><span>LOCAL SAVE <i></i></span></footer>
+      </div>
+    </section>
 
     <div id="toast" role="status" aria-live="polite"></div>
     <section id="rotateOverlay" aria-live="polite">
