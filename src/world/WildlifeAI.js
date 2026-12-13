@@ -71,8 +71,10 @@ export class WildlifeAI {
       let score = -Math.abs(offset) * 1.2;
       const homeDistance = Math.hypot(probeX - state.homeX, probeY - state.homeY);
       if (state.mode !== "flee" && state.mode !== "charge" && homeDistance > 78) score -= (homeDistance - 78) * 0.14;
-      if (state.mode === "flee" || state.mode === "charge") {
+      if (state.mode === "flee") {
         score += Math.hypot(probeX - player.x, probeY - player.y) * 0.045;
+      } else if (state.mode === "charge") {
+        score -= Math.hypot(probeX - player.x, probeY - player.y) * 0.045;
       }
       for (const other of others) {
         if (other === object) continue;
