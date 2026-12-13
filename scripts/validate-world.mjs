@@ -72,6 +72,7 @@ for (const moduleName of ["Inventory.js", "SaveManager.js", "InventoryUI.js"]) {
 }
 assert.match(html, /id="inventoryPanel"/, "Inventory dialog is missing.");
 assert.match(html, /data-inventory-grid/, "Inventory grid is missing.");
+assert.match(html, /data-upgrade-bag/, "Backpack expansion control is missing.");
 assert.match(html, /data-recipe-list/, "Crafting recipe list is missing.");
 assert.match(html, /data-quick-slot="4"/, "Five-slot quickbar is missing.");
 assert.match(read("src/save/SaveManager.js"), /indexedDB\.open/,
@@ -136,6 +137,16 @@ assert.equal(testInventory.add("wood", 5).added, 5);
 assert.equal(testInventory.craft("torch").ok, true);
 assert.equal(testInventory.count("torch"), 2);
 assert.ok(ITEMS.wood && RECIPES.bandage, "Item catalog or crafting recipes are missing.");
+const bagUpgrade = Inventory.starter();
+bagUpgrade.currency = 100;
+assert.equal(bagUpgrade.upgradeBag().ok, true);
+assert.equal(bagUpgrade.capacity, 30);
+const pickaxeIndex = bagUpgrade.items.findIndex((slot) => !slot);
+bagUpgrade.items[pickaxeIndex] = { id: "pickaxe", qty: 1 };
+assert.equal(bagUpgrade.equip(pickaxeIndex).ok, true);
+assert.equal(bagUpgrade.equipment.tool, "pickaxe");
+assert.ok(bagUpgrade.items.some((slot) => slot?.id === "axe"),
+  "Equipped item swap must preserve the previous tool.");
 testPlayer.health = 60;
 assert.equal(testInventory.useItem("small_potion", testPlayer).ok, true);
 assert.equal(testPlayer.health, 95);
