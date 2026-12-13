@@ -260,9 +260,20 @@ export class WorldRenderer {
     const smooth = (value) => value * value * (3 - 2 * value);
     const actionStrike = action ? (actionProgress > (action.type === "chop" ? 0.32 : 0.25) &&
       actionProgress < (action.type === "chop" ? 0.62 : 0.58)) : false;
-    const actionRecoil = action ? Math.sin(actionProgress * Math.PI) : 0;
+    const chop = action?.type === "chop";
+    const windupEnd = chop ? 0.36 : 0.29;
+    const strikeEnd = chop ? 0.57 : 0.55;
+    const swingVariant = action?.swingSeed || 0.5;
+    const anticipation = action ? 1 - smooth(Math.min(1, actionProgress / windupEnd)) : 0;
+    const strikeSnap = action && actionProgress >= windupEnd && actionProgress < strikeEnd
+      ? Math.sin(((actionProgress - windupEnd) / (strikeEnd - windupEnd)) * Math.PI) : 0;
+    const recovery = action && actionProgress >= strikeEnd
+      ? 1 - smooth((actionProgress - strikeEnd) / (1 - strikeEnd)) : 0;
+    const actionRecoil = action ? Math.max(anticipation * 0.72, strikeSnap, recovery * 0.38) : 0;
     const bodyLean = (moving ? Math.min(0.07, speedRatio * 0.07) : 0) +
-      (action ? (action.type === "chop" ? 0.11 : 0.075) * actionRecoil : 0);
+      (action ? (chop ? 0.17 : 0.12) * (anticipation - recovery * 0.32) : 0);
+    const bodyDrop = action ? (chop ? 2.1 : 1.1) * anticipation - (chop ? 1.1 : 0.5) * strikeSnap : 0;
+    const armDrive = action ? (chop ? 0.82 : 0.66) * anticipation - (chop ? 0.52 : 0.42) * strikeSnap : 0;
     const x = Math.round(player.x);
     const y = Math.round(player.y - jumpLift);
     const side = player.facing === "left" || player.facing === "right";
@@ -277,7 +288,7 @@ export class WorldRenderer {
     c.beginPath();
     c.ellipse(x, player.y + 7, player.jumpTime > 0 ? 7 : 10, player.jumpTime > 0 ? 2.3 : 3.4, 0, 0, Math.PI * 2);
     c.fill();
-    c.translate(x, y + bob);
+    c.translate(x, y + bob + bodyDrop);
     c.rotate(bodyLean * (player.facing === "left" ? -1 : 1));
     c.scale(mirror, 1);
 
@@ -332,24 +343,28 @@ export class WorldRenderer {
     c.save();
     c.translate(7, -11);
     if (action) {
+      // Shoulder, forearm and hand move as one connected limb.
+      c.rotate(armDrive + (strikeSnap * (chop ? -0.3 : -0.22)));
+      c.fillStyle = "#123e3e"; c.fillRect(-1, 1, 5, 8);
+      c.fillStyle = "#1d625c"; c.fillRect(0, 2, 3, 6);
+      c.fillStyle = "#dfb38b"; c.fillRect(-1, 7, 5, 4);
       c.rotate(toolFacingRotation);
-      const chop = action.type === "chop";
-      const windupEnd = chop ? 0.32 : 0.25;
-      const strikeEnd = chop ? 0.62 : 0.58;
+      const variation = (swingVariant - 0.5) * (chop ? 0.34 : 0.42);
       let toolAngle;
       if (actionProgress < windupEnd) {
         const t = smooth(actionProgress / windupEnd);
-        toolAngle = chop ? -2.55 + 0.38 * t : -2.65 + 0.55 * t;
+        toolAngle = (chop ? -2.72 : -2.8) + variation + (chop ? 0.48 : 0.62) * t;
       } else if (actionProgress < strikeEnd) {
-        const t = smooth((actionProgress - windupEnd) / (strikeEnd - windupEnd));
-        toolAngle = chop ? -2.17 + 3.12 * t : -2.10 + 3.05 * t;
+        const t = (actionProgress - windupEnd) / (strikeEnd - windupEnd);
+        const snap = 1 - Math.pow(1 - t, 3);
+        toolAngle = (chop ? -2.24 : -2.18) + variation + (chop ? 3.55 : 3.3) * snap;
       } else {
-        const t = smooth((actionProgress - strikeEnd) / (1 - strikeEnd));
-        toolAngle = chop ? 0.95 - 2.55 * t : 0.95 + 0.72 * t;
+        const t = (actionProgress - strikeEnd) / (1 - strikeEnd);
+        const settle = Math.exp(-t * 4.2) * Math.sin(t * 9.5);
+        toolAngle = (chop ? 1.12 : 1.05) + variation * 0.35 -
+          (chop ? 2.0 : 1.55) * t + settle * (chop ? 0.34 : 0.28);
       }
       c.rotate(toolAngle);
-      c.fillStyle = "#174b49"; c.fillRect(-1, 0, 4, 8);
-      c.fillStyle = "#dfb38b"; c.fillRect(-1, 5, 4, 4);
       if (action.type === "chop") {
         c.fillStyle = "#60432e"; c.fillRect(0, 7, 3, 17);
         c.fillStyle = "#a77b4d"; c.fillRect(1, 10, 1, 11);
@@ -368,8 +383,8 @@ export class WorldRenderer {
       // Brief directional sweep, strongest only around the impact window.
       if (actionStrike) {
         const trailAlpha = action.type === "chop"
-          ? 0.24 + Math.sin(actionProgress * Math.PI) * 0.32
-          : 0.3 + Math.sin(actionProgress * Math.PI) * 0.42;
+          ? 0.18 + strikeSnap * 0.42
+          : 0.22 + strikeSnap * 0.48;
         c.save();
         c.rotate(toolFacingRotation);
         c.strokeStyle = action.type === "chop"
