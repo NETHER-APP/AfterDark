@@ -8,8 +8,9 @@
 <style>
 :root{color-scheme:dark;--panel:rgba(12,20,15,.92);--line:rgba(190,210,178,.14);--muted:#99aa98;--text:#e6eddf;--accent:#a7c77b}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101711;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-#world{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none}
+html,body{margin:0;width:100%;height:100%;height:100dvh;min-height:100%;overflow:hidden;overscroll-behavior:none;background:#101711;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{position:fixed;inset:0}
+#world{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;image-rendering:pixelated;touch-action:none;outline:0}
 .hud{position:fixed;z-index:2;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
 .brand,.readout,.tools,.hint{background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 24px #0005;backdrop-filter:blur(8px)}
 .brand{padding:9px 12px;border-radius:12px;min-width:132px}
@@ -23,6 +24,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101711;col
 button{appearance:none;border:1px solid var(--line);background:#1a281d;color:var(--text);border-radius:8px;min-width:36px;height:36px;padding:0 10px;font:600 13px inherit;cursor:pointer}
 button:active{transform:translateY(1px);background:#2a3c2b}
 button.primary{background:#829d5d;color:#10170f;border-color:#a8c47c;font-weight:800}
+#fullScreenButton{font-size:16px;min-width:38px;padding:0}
 #seedButton{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:10px ui-monospace,monospace}
 #toast{position:fixed;z-index:4;left:50%;top:calc(62px + env(safe-area-inset-top));transform:translateX(-50%);background:#18241b;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:11px;color:#dce8d6;opacity:0;transition:opacity .18s;pointer-events:none}
 #toast.show{opacity:1}
@@ -51,6 +53,7 @@ button.primary{background:#829d5d;color:#10170f;border-color:#a8c47c;font-weight
     <button id="homeButton" title="Kembali ke kamp awal">⌂</button>
     <button id="zoomOut" aria-label="Perkecil">−</button>
     <button id="zoomIn" aria-label="Perbesar">+</button>
+    <button id="fullScreenButton" aria-label="Layar penuh" title="Layar penuh">⛶</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -185,16 +188,19 @@ function getChunk(cx,cy){
     const biome=biomeAt(x,y),ground=terrainAt(x,y,regionFor(x,y));
     if(ground==='water'||ground==='sand')continue;
     const r=rand(gx,gy,201);
-    const density=biome==='pine'?.34:biome==='wetland'?.18:biome==='highland'?.13:.10;
+    const density=biome==='pine'?.27:biome==='wetland'?.17:biome==='highland'?.14:.11;
     if(r<density){
-      let type;
       const kind=rand(gx,gy,202);
-      if(biome==='highland')type=kind<.58?'rock':'pine';
-      else if(biome==='wetland')type=kind<.42?'bush':kind<.65?'stump':'tree';
-      else type=kind<.62?(biome==='pine'?'pine':'tree'):kind<.82?'bush':kind<.92?'rock':'stump';
+      let type;
+      if(biome==='highland')type=kind<.46?'rock':kind<.78?'pine':'deadTree';
+      else if(biome==='wetland')type=kind<.30?'bush':kind<.48?'stump':kind<.76?'willow':'deadTree';
+      else if(biome==='meadow')type=kind<.42?'oak':kind<.63?'birch':kind<.78?'bush':kind<.90?'rock':'stump';
+      else type=kind<.48?'pine':kind<.72?'oak':kind<.84?'bush':kind<.93?'rock':'stump';
       objects.push(makeObject(x,y,biome,type));
-    }else if(r<density+.045){
-      objects.push(makeObject(x,y,biome,rand(gx,gy,203)<.5?'flower':'grassTuft'));
+    }else if(r<density+.075){
+      const detail=rand(gx,gy,203);
+      const type=detail<.24?'flower':detail<.48?'grassTuft':detail<.67?'mushroom':detail<.83?'fallenLog':'fern';
+      objects.push(makeObject(x,y,biome,type));
     }
   }
   // Fixed opening: spawn clearing, shelter and campfire are stable across chunks.
@@ -246,20 +252,42 @@ function drawTile(x,y,type){
   }
 }
 function drawTree(o){
-  const x=o.x,y=o.y,b=o.biome,pine=o.type==='pine';
-  rect(x-10,y+2,21,7,'#17251b66');
-  rect(x-3,y+1,7,10,'#684b36');rect(x-2,y+3,4,7,'#8b6542');
-  if(pine){
-    rect(x-10,y-15,20,7,'#203a2a');rect(x-8,y-22,16,8,'#294a31');
-    rect(x-6,y-28,12,8,'#365a38');rect(x-3,y-33,6,7,'#486b43');
-    rect(x-7,y-22,3,2,'#5e8050');rect(x+3,y-14,4,2,'#55724a');
-  }else{
-    rect(x-12,y-20,24,14,'#233d2b');rect(x-16,y-15,32,13,'#2a4a31');
-    rect(x-12,y-25,24,12,'#385c39');rect(x-7,y-29,15,8,'#456c42');
-    rect(x-9,y-20,7,4,'#52784a');rect(x+4,y-13,7,4,'#587c48');
-    if(b==='wetland')rect(x-2,y-23,5,3,'#58754d');
+  const x=o.x,y=o.y,b=o.biome,type=o.type;
+  const pine=type==='pine',willow=type==='willow',birch=type==='birch';
+  const dead=type==='deadTree';
+  const variant=rand(o.tx,o.ty,411);
+  // Soft, stepped ground shadow and exposed roots.
+  rect(x-13,y+4,27,6,'#14221988');rect(x-8,y+2,17,4,'#17291b99');
+  rect(x-7,y+5,4,2,'#594633');rect(x+3,y+4,5,2,'#594633');
+  // Trunk is drawn before the crown so the canopy naturally overlaps it.
+  const bark=birch?'#b5a987':willow?'#66513a':'#624631';
+  rect(x-3,y-5,7,16,bark);rect(x-1,y-2,3,12,birch?'#d2c6a0':'#8c6844');
+  if(dead){
+    rect(x-2,y-24,4,22,'#514638');rect(x-10,y-19,10,3,'#514638');
+    rect(x-10,y-25,3,8,'#514638');rect(x+1,y-15,10,3,'#514638');
+    rect(x+8,y-22,3,9,'#514638');rect(x-7,y-29,3,5,'#514638');
+    rect(x-3,y-7,3,3,'#92734e');return;
   }
-  rect(x-5,y-25,4,2,'#71945a');rect(x+5,y-18,3,2,'#64894f');
+  if(pine){
+    const dark=variant<.5?'#203b2b':'#263f2d',mid=variant<.5?'#2e5034':'#345638';
+    rect(x-11,y-15,22,8,dark);rect(x-9,y-22,18,9,mid);
+    rect(x-7,y-29,14,9,'#3b613c');rect(x-4,y-35,8,8,'#4a7044');
+    rect(x-8,y-19,5,3,'#55794a');rect(x+3,y-26,5,3,'#527447');
+    rect(x-5,y-31,3,2,'#73935a');rect(x+5,y-17,3,2,'#64854b');
+    rect(x-2,y-37,3,3,'#62834d');
+  }else{
+    const crown=willow?'#294833':birch?'#4b7044':variant<.5?'#294832':'#315239';
+    const light=willow?'#456a45':birch?'#73904f':variant<.5?'#456b43':'#527749';
+    // Irregular layered crown, not a single flat rectangle.
+    rect(x-11,y-19,22,13,crown);rect(x-16,y-14,13,11,crown);
+    rect(x+3,y-15,13,12,crown);rect(x-12,y-25,24,12,light);
+    rect(x-7,y-30,16,9,light);rect(x-3,y-34,9,7,willow?'#557a4c':'#63844b');
+    rect(x-13,y-18,7,5,light);rect(x+6,y-21,7,5,light);
+    rect(x-8,y-26,5,3,'#8ca35b');rect(x+2,y-30,5,3,'#78964f');
+    rect(x-2,y-17,4,3,'#203e2b');rect(x+9,y-11,3,3,'#203e2b');
+    if(willow){rect(x-17,y-7,2,12,'#476443');rect(x+14,y-8,2,13,'#476443')}
+    if(birch){rect(x-2,y-1,2,3,'#554e3b');rect(x+2,y+3,2,2,'#554e3b')}
+  }
 }
 function drawBush(o){
   const x=o.x,y=o.y;rect(x-8,y+3,18,5,'#19281b77');
@@ -275,8 +303,10 @@ function drawRock(o){
 function drawSmall(o){
   const x=o.x,y=o.y;
   if(o.type==='flower'){rect(x-2,y-2,4,4,'#e0b76c');rect(x-1,y-4,2,2,'#e6d6a2');rect(x-4,y-1,2,2,'#b7c77a');rect(x+2,y-1,2,2,'#c98d87');rect(x,y+2,1,4,'#537346')}
-  else if(o.type==='grassTuft'){rect(x-3,y,1,4,'#8ca467');rect(x,y-2,1,6,'#a5b26b');rect(x+3,y+1,1,3,'#76945a')}
-  else if(o.type==='stump'){rect(x-6,y-3,12,8,'#654a35');rect(x-4,y-5,8,4,'#a07a4c');rect(x-2,y-3,4,2,'#c19a61')}
+  else if(o.type==='grassTuft'||o.type==='fern'){rect(x-4,y,2,4,'#688b50');rect(x-1,y-3,2,7,'#a5b26b');rect(x+3,y-1,2,5,'#76945a');if(o.type==='fern'){rect(x-6,y-3,3,2,'#78975a');rect(x+4,y-4,3,2,'#78975a')}}
+  else if(o.type==='stump'){rect(x-7,y-2,14,7,'#654a35');rect(x-5,y-6,10,5,'#a07a4c');rect(x-2,y-4,4,2,'#c19a61');rect(x-1,y-1,2,3,'#4d392c')}
+  else if(o.type==='mushroom'){rect(x-1,y-1,2,5,'#d0bd98');rect(x-4,y-4,8,3,'#a84f43');rect(x-2,y-5,3,2,'#d18b65');rect(x-2,y-3,1,1,'#f0d7b1')}
+  else if(o.type==='fallenLog'){rect(x-8,y-2,16,6,'#654a35');rect(x-6,y-4,12,3,'#916a43');rect(x-8,y-1,3,4,'#c19a61');rect(x+5,y-1,3,4,'#c19a61');rect(x-2,y-3,2,2,'#4d392c')}
 }
 function drawCabin(o){
   const x=o.x,y=o.y;rect(x-17,y-3,35,23,'#16231a99');
@@ -310,10 +340,10 @@ function drawCave(o){
   rect(x-7,y-2,14,8,'#111717');rect(x-12,y+6,24,2,'#8a9285');
 }
 function drawObject(o){
-  if(o.type==='tree'||o.type==='pine')drawTree(o);
+  if(['tree','pine','oak','birch','willow','deadTree'].includes(o.type))drawTree(o);
   else if(o.type==='bush')drawBush(o);
   else if(o.type==='rock')drawRock(o);
-  else if(o.type==='flower'||o.type==='grassTuft'||o.type==='stump')drawSmall(o);
+  else if(['flower','grassTuft','stump','mushroom','fallenLog','fern'].includes(o.type))drawSmall(o);
   else if(o.type==='cabin'||o.type==='abandonedCabin')drawCabin(o);
   else if(o.type==='campfire')drawCamp(o);
   else if(o.type==='ruins')drawRuins(o);
@@ -371,7 +401,9 @@ function render(){
 }
 function requestRender(){dirty=true;if(!raf)raf=requestAnimationFrame(render)}
 function resize(){
-  dpr=Math.min(window.devicePixelRatio||1,2);viewW=window.innerWidth;viewH=window.innerHeight;
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  viewW=document.documentElement.clientWidth||window.innerWidth;
+  viewH=window.visualViewport?Math.max(window.visualViewport.height,window.innerHeight):window.innerHeight;
   canvas.width=Math.floor(viewW*dpr);canvas.height=Math.floor(viewH*dpr);
   canvas.style.width=viewW+'px';canvas.style.height=viewH+'px';requestRender();
 }
@@ -381,6 +413,21 @@ document.getElementById('seedButton').addEventListener('click',()=>setSeed('AD-'
 document.getElementById('homeButton').addEventListener('click',()=>{camX=0;camY=0;zoom=1.45;showToast('Kembali ke Pinewood Camp');requestRender()});
 document.getElementById('zoomIn').addEventListener('click',()=>{zoom=Math.min(2.9,zoom*1.18);requestRender()});
 document.getElementById('zoomOut').addEventListener('click',()=>{zoom=Math.max(.65,zoom/1.18);requestRender()});
+const fullScreenButton=document.getElementById('fullScreenButton');
+async function toggleFullscreen(){
+  try{
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});
+      if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});
+      fullScreenButton.textContent='⛶';showToast('Mode layar penuh aktif');
+    }else{
+      await document.exitFullscreen();fullScreenButton.textContent='⛶';showToast('Keluar dari layar penuh');
+    }
+  }catch(error){showToast('Layar penuh tidak didukung browser ini')}
+}
+fullScreenButton.addEventListener('click',toggleFullscreen);
+document.addEventListener('fullscreenchange',()=>{fullScreenButton.textContent=document.fullscreenElement?'⤢':'⛶';resize()});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
 const pointers=new Map();let lastPinch=0,lastX=0,lastY=0,dragging=false;
 canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){lastX=e.clientX;lastY=e.clientY;dragging=true}else if(pointers.size===2){const p=[...pointers.values()];lastPinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);dragging=false}});
 canvas.addEventListener('pointermove',e=>{
