@@ -53,6 +53,7 @@ export class Inventory {
     const inventory = new Inventory();
     inventory.equipment.tool = "axe";
     inventory.equipment.weapon = "sword";
+    inventory.add("pickaxe", 1);
     inventory.add("small_potion", 2);
     inventory.add("berries", 4);
     inventory.add("fiber", 4);
