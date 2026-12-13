@@ -63,7 +63,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v15/,
+assert.match(read("service-worker.js"), /afterdark-web-v16/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -161,8 +161,12 @@ assert.equal(testInventory.count("torch"), 2);
 assert.ok(ITEMS.wood && RECIPES.bandage && ITEMS.apple && ITEMS.berries && ITEMS.mushroom && ITEMS.raw_meat && ITEMS.wool && ITEMS.cooked_meat && RECIPES.grilled_meat, "Food, wildlife drops or crafting recipes are missing.");
 assert.ok(fs.existsSync(path.join(root, "src/ui/NPCDialog.js")), "Interactive trader module is missing.");
 const generatorSource = read("src/world/WorldGenerator.js");
-assert.ok(["appleTree", "berryBush", "sheep", "cow", "pig", "trader"].every((type) => generatorSource.includes(type)),
-  "Biome food plants, trader and habitat-specific wildlife are missing.");
+assert.ok(["appleTree", "berryBush", "fiberPlant", "ironVein", "coalDeposit", "goldVein", "sheep", "cow", "pig", "trader"].every((type) => generatorSource.includes(type)),
+  "Biome food plants, material deposits, trader and habitat-specific wildlife are missing.");
+assert.match(read("src/main.js"), /findNearbyObject\(\["fiberPlant"\]/, "Fiber plants must be harvestable.");
+assert.match(read("src/main.js"), /findNearbyObject\(\["rock", "ironVein", "coalDeposit", "goldVein"\]/, "Mineral nodes must be mineable.");
+assert.match(read("src/main.js"), /inventory\.equipment\.tool !== "pickaxe"/, "Mining must require a pickaxe.");
+assert.match(read("src/inventory/Inventory.js"), /inventory\.add\("pickaxe", 1\)/, "Starter inventory must include a pickaxe.");
 assert.match(read("src/main.js"), /chopHold\.elapsed \/ 1\.5/, "Chopping must require a 1.5-second hold.");
 assert.match(read("src/main.js"), /player\.startChopSwing\(\)/, "Axe swing animation must run during the hold.");
 assert.match(read("src/player/Player.js"), /startChopSwing\(\)/, "Player must expose a repeatable chop swing.");
