@@ -89,7 +89,8 @@ function regionFor(x,y){
     const gx=cx+ox,gy=cy+oy;
     const jx=(rand(gx,gy,11)-.5)*REGION*.34;
     const jy=(rand(gx,gy,12)-.5)*REGION*.34;
-    const px=gx*REGION+REGION*.5+jx,py=gy*REGION+REGION*.5+jy;
+    const px=(gx===0&&gy===0)?0:gx*REGION+REGION*.5+jx;
+    const py=(gx===0&&gy===0)?0:gy*REGION+REGION*.5+jy;
     const dx=x-px,dy=y-py,d=dx*dx+dy*dy;
     if(d<bestD){
       bestD=d;
@@ -168,7 +169,7 @@ function getChunk(cx,cy){
   for(let gy=minGY;gy<=maxGY;gy++)for(let gx=minGX;gx<=maxGX;gx++){
     const x=gx*4+2,y=gy*4+2;
     if(floorDiv(x,CHUNK)!==cx||floorDiv(y,CHUNK)!==cy)continue;
-    if(startClear(x,y))continue;
+    if(reservedPoiArea(x,y))continue;
     const biome=biomeAt(x,y),ground=terrainAt(x,y,regionFor(x,y));
     if(ground==='water'||ground==='sand')continue;
     const r=rand(gx,gy,201);
