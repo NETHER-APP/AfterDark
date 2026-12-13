@@ -124,24 +124,60 @@ function lakeInfo(x,y){
   }
   return null;
 }
+function segmentDistance(px,py,ax,ay,bx,by){
+  const dx=bx-ax,dy=by-ay,len=dx*dx+dy*dy;
+  const t=len?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/len)):0;
+  return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
+}
+function streamInfo(x,y){
+  // Shared lattice nodes make stream segments meet exactly across cell borders.
+  const size=160,cx=floorDiv(x,size),cy=floorDiv(y,size);
+  let bank=false,water=false;
+  function node(gx,gy){
+    return {x:gx*size+size/2+(rand(gx,gy,611)-.5)*34,y:gy*size+size/2+(rand(gx,gy,612)-.5)*34};
+  }
+  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+    const gx=cx+ox,gy=cy+oy,a=node(gx,gy);
+    const candidates=[
+      {enabled:rand(gx,gy,613)<.24,b:node(gx+1,gy)},
+      {enabled:rand(gx,gy,614)<.20,b:node(gx,gy+1)}
+    ];
+    for(const edge of candidates){
+      if(!edge.enabled)continue;
+      const d=segmentDistance(x,y,a.x,a.y,edge.b.x,edge.b.y);
+      if(d<1.35)water=true;else if(d<3.7)bank=true;
+    }
+  }
+  return water?'water':bank?'sand':null;
+}
+function environmentAt(x,y){
+  const elevation=noise(x*.009,y*.009,41)*.62+noise(x*.027,y*.027,42)*.28+noise(x*.071,y*.071,43)*.10;
+  const moisture=noise(x*.014+37,y*.014-19,44)*.65+noise(x*.043,y*.043,45)*.35;
+  const roughness=noise(x*.038,y*.038,46);
+  return {elevation,moisture,roughness};
+}
 function terrainAt(x,y,forcedBiome){
   const region=forcedBiome||regionFor(x,y),b=region.biome;
-  if(Math.hypot(x,y)<12)return 'grass';
+  if(startClear(x,y))return 'grass';
   const lake=lakeInfo(x,y);if(lake)return lake;
+  const stream=streamInfo(x,y);if(stream)return stream;
+  const env=environmentAt(x,y);
+  // Biome rules shape the ground instead of scattering unrelated terrain types.
   if(b==='wetland'){
-    const wet=noise(x*.055,y*.055,31);
-    if(wet>.58)return 'mud';
-    if(wet<.12)return 'stone';
+    if(env.moisture>.49||env.elevation<.34)return 'mud';
+    if(env.roughness>.77&&env.moisture<.30)return 'stone';
+    return 'grass';
   }
   if(b==='highland'){
-    const rock=noise(x*.045,y*.045,32);
-    if(rock>.43)return 'stone';
-    if(rock>.34)return 'path';
+    if(env.elevation>.48||env.roughness>.57)return 'stone';
+    if(env.elevation>.40)return 'path';
+    return 'grass';
   }
-  const pathNoise=noise(x*.018,y*.018,33);
+  if(b==='meadow'&&env.moisture<.22&&env.elevation>.58)return 'sand';
+  // A continuous worn trail near the starting camp, then rare broad natural tracks.
   if(Math.abs(y-(8+Math.sin(x*.035)*3))<1.15&&Math.abs(x)<95)return 'path';
-  if(pathNoise>.77&&noise(x*.07,y*.07,34)>.52)return 'path';
-  if(noise(x*.035,y*.035,35)>.81)return 'sand';
+  const trail=noise(x*.012,y*.012,47),trailDetail=noise(x*.045,y*.045,48);
+  if(trail>.79&&trailDetail>.60)return 'path';
   return 'grass';
 }
 function biomeAt(x,y){return regionFor(x,y).biome}
@@ -186,9 +222,9 @@ function getChunk(cx,cy){
     if(floorDiv(x,CHUNK)!==cx||floorDiv(y,CHUNK)!==cy)continue;
     if(reservedPoiArea(x,y))continue;
     const biome=biomeAt(x,y),ground=terrainAt(x,y,regionFor(x,y));
-    if(ground==='water'||ground==='sand')continue;
+    if(!['grass','mud'].includes(ground))continue;
     const r=rand(gx,gy,201);
-    const density=biome==='pine'?.27:biome==='wetland'?.17:biome==='highland'?.14:.11;
+    const env=environmentAt(x,y);\n    const baseDensity=biome==='pine'?.27:biome==='wetland'?.17:biome==='highland'?.14:.11;\n    const density=baseDensity*(.72+env.moisture*.55)*(ground==='mud'?.72:1);
     if(r<density){
       const kind=rand(gx,gy,202);
       let type;
@@ -198,7 +234,7 @@ function getChunk(cx,cy){
       else type=kind<.48?'pine':kind<.72?'oak':kind<.84?'bush':kind<.93?'rock':'stump';
       objects.push(makeObject(x,y,biome,type));
     }else if(r<density+.075){
-      const detail=rand(gx,gy,203);
+      const detail=rand(gx,gy,203);\n      if(ground==='mud'&&detail<.38){objects.push(makeObject(x,y,biome,'fern'));continue;}
       const type=detail<.24?'flower':detail<.48?'grassTuft':detail<.67?'mushroom':detail<.83?'fallenLog':'fern';
       objects.push(makeObject(x,y,biome,type));
     }
