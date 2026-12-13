@@ -6,7 +6,7 @@ The HTML document is a shell. It contains no application JavaScript or embedded 
 
 - World generation is isolated from rendering and input.
 - Rendering consumes world chunks and loads textures from assets/textures/.
-- Camera controls do not own world-generation rules.
+- Player movement and touch controls are separate modules; the camera follows the player and reserves one-finger touch for the joystick while retaining pinch zoom.
 - Fullscreen behavior is isolated from the renderer and camera.
 - UI markup stays in index.html, while visual rules stay in styles/main.css.
 
@@ -45,9 +45,15 @@ The renderer crops the atlas into reusable canvas patterns once at load time. If
 
 A normal website cannot guarantee silent forced fullscreen or automatic rotation on every browser. PWA installation and browser support determine the final behavior.
 
+## Player and touch controls
+
+The current preview includes a locally drawn pixel-art survivor with idle, walk, jump, chop, and attack animation states. The joystick controls movement; action buttons trigger jump, chopping, and a non-graphic attack animation. Keyboard movement uses WASD or arrow keys, with Space to jump, E to chop, and F to attack. Chopping a nearby tree takes three hits and awards three wood; this is a small prototype interaction, not the full harvesting or inventory system.
+
+The HUD keeps health, stamina, biome, tile coordinates, and collected wood visible. World seed, camera recenter, zoom, and fullscreen controls are grouped in the menu to keep the play area uncluttered.
+
 ## Offline behavior
 
-The service worker precaches the app shell and texture atlas. Later game saves will use IndexedDB for the browser build. A future Android wrapper may use SQLite without changing world-generation coordinates or object IDs.
+The service worker precaches the app shell, gameplay modules, and texture atlas. Later game saves will use IndexedDB for the browser build. A future Android wrapper may use SQLite without changing world-generation coordinates or object IDs.
 
 ## Performance notes
 
@@ -56,5 +62,6 @@ The service worker precaches the app shell and texture atlas. Later game saves w
 - Generated world chunks are bounded to 180 cached chunks.
 - Terrain is rasterized once per chunk into a reusable 1024×1024 surface; camera movement reuses those surfaces instead of recalculating every visible tile each frame.
 - Rendered chunk surfaces use a separate 48-entry LRU cache, keeping GPU/CPU canvas memory bounded while allowing nearby terrain to stay warm.
-- Low-end devices (four or fewer CPU threads, or reported memory at or below 4 GB) use a lower canvas pixel ratio to reduce fill rate and memory pressure; higher-end devices are capped at 1.5×.
+- Devices reporting six or fewer CPU threads, or memory at or below 4 GB, use a lower canvas pixel ratio and a 24 FPS render cadence; other devices are capped at 1.5× and 30 FPS.
+- Player collision checks read cached chunk tile arrays and inspect only chunks near the player, avoiding repeated biome/noise sampling across a large neighborhood.
 - Texture atlas image data is loaded once, cropped into nine reusable panels, then used as CanvasPattern objects.
