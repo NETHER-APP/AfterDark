@@ -62,7 +62,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v6/,
+assert.match(read("service-worker.js"), /afterdark-web-v7/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -83,6 +83,9 @@ assert.match(html, /id="joystick"/, "Virtual movement joystick is missing.");
 assert.match(html, /id="chopButton"/, "Chop action button is missing.");
 assert.match(html, /id="attackButton"/, "Attack action button is missing.");
 assert.match(html, /id="jumpButton"/, "Jump action button is missing.");
+assert.match(html, /class="location-icon"/, "HUD location icon is missing.");
+assert.match(html, /class="meter-label"/, "HUD survival meters need semantic icons.");
+assert.match(html, /class="action-glyph"/, "Action buttons need function-specific SVG icons.");
 
 assert.equal(TILE_SIZE, 16);
 assert.equal(CHUNK_SIZE, 64);
@@ -163,6 +166,10 @@ testPlayer.update(0.4, 0, 0);
 assert.equal(testPlayer.jump(), true);
 testPlayer.update(0.06, 0, 0);
 assert.equal(testPlayer.state, "jump");
+const jumpStartX = testPlayer.x;
+testPlayer.update(0.12, 1, 0);
+assert.ok(testPlayer.x > jumpStartX, "Player must keep moving horizontally during a jump.");
+assert.ok(testPlayer.vx > 0, "Jump movement must preserve horizontal velocity.");
 
 for (const required of [
   "README.md", "docs/WORLD_GENERATION.md", "docs/WEB_RUNTIME.md",
