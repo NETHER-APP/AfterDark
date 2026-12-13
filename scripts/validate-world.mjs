@@ -1,59 +1,101 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import assert from "node:assert/strict";
+import WorldGenerator, { CHUNK_SIZE, TILE_SIZE, TILE_CODES } from "../src/world/WorldGenerator.js";
 
 const root = process.cwd();
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const scriptStart = html.indexOf('<script>');
-const scriptEnd = html.indexOf('</script>', scriptStart + 8);
+const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
+const html = read("index.html");
 
-if (scriptStart < 0 || scriptEnd < 0) {
-  throw new Error('Expected one self-contained world script in index.html.');
-}
+assert.match(html, /<script\s+type="module"\s+src="\.\/src\/main\.js"><\/script>/,
+  "index.html must load the modular entry point.");
+assert.doesNotMatch(html, /<style[\s>]/i, "index.html must not contain embedded CSS.");
+assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/i,
+  "index.html must not contain inline JavaScript.");
+assert.doesNotMatch(html, /\sstyle\s*=/i, "index.html must not contain inline styles.");
 
-// Parse only; do not execute browser code in the validation runner.
-new Function(html.slice(scriptStart + 8, scriptEnd));
+const css = read("styles/main.css");
+assert.match(css, /100dvh/, "Layout must use the dynamic viewport height.");
+assert.match(css, /orientation:\s*portrait/, "Portrait orientation must show the rotate prompt.");
+assert.match(css, /#rotateOverlay/, "Landscape guidance overlay is missing.");
 
-const required = [
-  'const TILE=16, CHUNK=64',
-  'REGION=112',
-  'LAKE_CELL=128',
-  'function hash2(',
-  'function floorDiv(',
-  'function positiveMod(',
-  'function regionFor(',
-  'function getChunk(',
-  'function reservedPoiArea(',\n  'function streamInfo(',\n  'function environmentAt(',\n  'function segmentDistance(',\n  'const env=environmentAt(x,y)',\n  "if(!['grass','mud'].includes(ground))continue;",
-  'AFTERDARK-PINEWOOD-001'
+const manifest = JSON.parse(read("manifest.webmanifest"));
+assert.equal(manifest.orientation, "landscape", "PWA orientation must be landscape.");
+assert.equal(manifest.display, "fullscreen", "PWA display mode must be fullscreen.");
+
+const modules = [
+  "src/main.js",
+  "src/world/WorldGenerator.js",
+  "src/render/WorldRenderer.js",
+  "src/input/CameraController.js",
+  "src/ui/FullscreenController.js"
 ];
+for (const modulePath of modules) {
+  assert.ok(fs.existsSync(path.join(root, modulePath)), "Missing module: " + modulePath);
+  const check = spawnSync(process.execPath, ["--check", modulePath], { encoding: "utf8" });
+  assert.equal(check.status, 0, "JavaScript syntax failed in " + modulePath + ":\n" + check.stderr);
+}
 
-for (const marker of required) {
-  if (!html.includes(marker)) {
-    throw new Error('World preview is missing required marker: ' + marker);
+const atlas = read("assets/textures/world-atlas.svg");
+assert.match(atlas, /width="2048" height="2048"/, "Texture atlas must use a 2048px grid.");
+assert.match(atlas, /viewBox="0 0 2048 2048"/, "Texture atlas viewBox must match 2048px.");
+assert.equal((atlas.match(/<rect x=/g) || []).length, 9, "Atlas must contain nine texture panels.");
+assert.match(atlas, /width="640" height="640"/, "Each atlas panel must be 640px square.");
+assert.ok(read("src/render/WorldRenderer.js").includes("world-atlas.svg"),
+  "Renderer is not wired to the 2048 texture atlas.");
+assert.ok(read("service-worker.js").includes("world-atlas.svg"),
+  "Service worker must cache the atlas.");
+
+assert.equal(TILE_SIZE, 16);
+assert.equal(CHUNK_SIZE, 64);
+assert.deepEqual(Object.keys(TILE_CODES), ["grass", "path", "sand", "mud", "stone", "water"]);
+
+const seed = "AFTERDARK-VALIDATION-SEED";
+const worldA = new WorldGenerator(seed);
+const a00 = worldA.getChunk(0, 0);
+const a10 = worldA.getChunk(1, 0);
+const aNeg = worldA.getChunk(-1, -1);
+const worldB = new WorldGenerator(seed);
+const bNeg = worldB.getChunk(-1, -1);
+const b10 = worldB.getChunk(1, 0);
+const b00 = worldB.getChunk(0, 0);
+const comparable = (chunk) => ({ tiles: Array.from(chunk.tiles), objects: chunk.objects });
+
+assert.deepEqual(comparable(a00), comparable(b00), "Chunk (0,0) changed with load order.");
+assert.deepEqual(comparable(a10), comparable(b10), "Chunk (1,0) changed with load order.");
+assert.deepEqual(comparable(aNeg), comparable(bNeg), "Negative chunk changed with load order.");
+
+for (const chunk of [a00, a10, aNeg]) {
+  assert.equal(chunk.tiles.length, CHUNK_SIZE * CHUNK_SIZE);
+  for (const tile of chunk.tiles) assert.ok(tile >= 0 && tile <= 5, "Unknown terrain tile code.");
+  for (const object of chunk.objects) {
+    assert.equal(Math.floor(object.tx / CHUNK_SIZE), chunk.cx, "Object assigned to wrong chunk X.");
+    assert.equal(Math.floor(object.ty / CHUNK_SIZE), chunk.cy, "Object assigned to wrong chunk Y.");
+    if (["pine", "oak", "birch", "willow", "deadTree", "bush", "rock",
+      "flower", "grassTuft", "fern", "stump", "mushroom", "fallenLog"].includes(object.type)) {
+      const ground = worldA.terrainAt(object.tx, object.ty);
+      assert.ok(ground === "grass" || ground === "mud",
+        "Natural object placed on invalid ground: " + object.type + " / " + ground);
+    }
   }
 }
 
-// Verify the canonical chunk mapping, especially for negative world coordinates.
-const chunkOf = (tile) => Math.floor(tile / 64);
-const localOf = (tile) => ((tile % 64) + 64) % 64;
-const cases = [
-  [-65, -2, 63],
-  [-64, -1, 0],
-  [-1, -1, 63],
-  [0, 0, 0],
-  [63, 0, 63],
-  [64, 1, 0]
+const negativeCases = [
+  [-65, -2, 63], [-64, -1, 0], [-1, -1, 63],
+  [0, 0, 0], [63, 0, 63], [64, 1, 0]
 ];
-for (const [tile, expectedChunk, expectedLocal] of cases) {
-  if (chunkOf(tile) !== expectedChunk || localOf(tile) !== expectedLocal) {
-    throw new Error('Negative/positive chunk coordinate mapping failed at tile ' + tile);
-  }
+for (const [tile, expectedChunk, expectedLocal] of negativeCases) {
+  assert.equal(Math.floor(tile / CHUNK_SIZE), expectedChunk);
+  assert.equal(((tile % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE, expectedLocal);
 }
+assert.equal(worldA.getStatsAt(-1, -1).chunkX, -1);
+assert.equal(worldA.getStatsAt(-1, -1).localX, 63);
 
-for (const relativePath of ['README.md', 'docs/WORLD_GENERATION.md', 'assets/ASSET_SOURCES.md']) {
-  if (!fs.existsSync(path.join(root, relativePath))) {
-    throw new Error('Missing project document: ' + relativePath);
-  }
-}
+for (const required of [
+  "README.md", "docs/WORLD_GENERATION.md", "docs/WEB_RUNTIME.md",
+  "assets/ASSET_SOURCES.md", "manifest.webmanifest", "service-worker.js"
+]) assert.ok(fs.existsSync(path.join(root, required)), "Missing project file: " + required);
 
-console.log('AFTERDARK world preview validation passed.');
-console.log('Validated: inline script syntax, world constants, deterministic terrain fields, stream continuity hooks, biome-aware vegetation constraints, POI reservation, coordinate mapping, and documentation.');
+console.log("AFTERDARK Web validation passed.");
+console.log("Validated modular entry, 2048 atlas, fullscreen landscape config, JavaScript syntax, deterministic chunks and terrain constraints.");

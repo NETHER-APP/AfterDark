@@ -1,0 +1,14 @@
+{
+  "name": "AFTERDARK — Survival World",
+  "short_name": "AFTERDARK",
+  "description": "Procedural top-down survival world.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#101711",
+  "theme_color": "#101711",
+  "categories": ["games", "entertainment"]
+}
