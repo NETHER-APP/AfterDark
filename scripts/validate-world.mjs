@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import WorldGenerator, { CHUNK_SIZE, TILE_SIZE, TILE_CODES } from "../src/world/WorldGenerator.js";
 import Player from "../src/player/Player.js";
+import WildlifeAI from "../src/world/WildlifeAI.js";
 import Inventory, { ITEMS, RECIPES } from "../src/inventory/Inventory.js";
 
 const root = process.cwd();
@@ -64,7 +65,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v18/,
+assert.match(read("service-worker.js"), /afterdark-web-v19/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -102,6 +103,12 @@ assert.match(rendererSource, /c\.scale\(mirror, 1\);\s*c\.rotate\(toolFacingRota
 assert.match(rendererSource, /strikeSnap > 0\.12/,
   "Swing trail must follow the actual strike phase.");
 assert.match(rendererSource, /const strikeSnap[\s\S]*const actionStrike/,
+assert.match(rendererSource, /drawWildlife\(o\)/, "Animals must use the dedicated animated sprite renderer.");
+assert.match(rendererSource, /c\.rotate\(state\.heading \|\| 0\)/, "Animal sprites must face their movement direction.");
+assert.match(rendererSource, /state\.gait/, "Animal legs must animate with movement speed.");
+assert.match(read("src/world/WildlifeAI.js"), /chooseDirection\(/, "Wildlife must steer around blocked terrain.");
+assert.match(read("src/world/WildlifeAI.js"), /state\.mode = "charge"/, "Defensive wildlife must have a charge response.");
+assert.match(read("src/main.js"), /wildlifeAI\.update\([\s\S]*processEvents\(wildlifeEvents\)/, "Wildlife reactions must be processed by gameplay.");
   "Action strike state must be declared after strikeSnap to prevent runtime ReferenceError.");
 
 assert.equal(TILE_SIZE, 16);
@@ -238,6 +245,26 @@ const jumpStartX = testPlayer.x;
 testPlayer.update(0.12, 1, 0);
 assert.ok(testPlayer.x > jumpStartX, "Player must keep moving horizontally during a jump.");
 assert.ok(testPlayer.vx > 0, "Jump movement must preserve horizontal velocity.");
+
+const wildlife = new WildlifeAI();
+const sheep = { id: "test-sheep", type: "sheep", biome: "meadow", tx: 2, ty: 0, x: 40, y: 0 };
+const cow = { id: "test-cow", type: "cow", biome: "meadow", tx: 3, ty: 0, x: 48, y: 0 };
+const testWildlifeGenerator = {
+  getChunk(cx, cy) { return { objects: cx === 0 && cy === 0 ? [sheep, cow] : [] }; },
+  terrainAt() { return "grass"; },
+  biomeAt() { return "meadow"; }
+};
+const wildlifePlayer = { x: 0, y: 0, vx: 0, vy: 0 };
+wildlife.provoke(sheep, wildlifePlayer);
+const sheepStartX = sheep.x;
+wildlife.provoke(cow, wildlifePlayer);
+let chargeEvents = [];
+for (let step = 0; step < 30; step++) {
+  chargeEvents.push(...wildlife.update(testWildlifeGenerator, wildlifePlayer, 0.05, new Set()));
+}
+assert.ok(sheep.x > sheepStartX, "Sheep must flee away from a threat.");
+assert.ok(["charge", "recover"].includes(cow.wildlife.mode), "A threatened cow must charge or recover after charging.");
+assert.ok(chargeEvents.some((event) => event.type === "wildlifeCharge"), "Defensive charge must generate a gameplay reaction event.");
 
 for (const required of [
   "README.md", "docs/WORLD_GENERATION.md", "docs/WEB_RUNTIME.md",
