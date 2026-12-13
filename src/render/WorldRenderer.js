@@ -245,13 +245,17 @@ export class WorldRenderer {
   drawPlayer(player) {
     const c = this.ctx;
     const phase = player.animationTime;
-    const moving = player.state === "walk";
-    const walking = phase * 11.5;
-    const stride = moving ? Math.sin(walking) : 0;
-    const idleBreath = player.state === "idle" ? Math.sin(phase * 2.2) * 0.55 : 0;
-    const bob = moving ? Math.abs(Math.sin(walking)) * 1.15 : idleBreath;
+    const speedRatio = Math.min(1, Math.hypot(player.vx || 0, player.vy || 0) / 88);
+    const moving = speedRatio > 0.06;
+    const walking = phase * (8.5 + speedRatio * 5.5);
+    const stride = moving ? Math.sin(walking) * speedRatio : 0;
+    const strideLift = moving ? Math.max(0, Math.cos(walking * 2)) * 1.15 * speedRatio : 0;
+    const idleBreath = !moving && player.state !== "jump" ? Math.sin(phase * 2.15) * 0.48 : 0;
     const jumpProgress = player.jumpTime > 0 ? 1 - player.jumpTime / player.jumpDuration : 0;
-    const jumpLift = player.jumpTime > 0 ? Math.sin(jumpProgress * Math.PI) * 13 : 0;
+    const jumpEase = jumpProgress < 0.5 ? 2 * jumpProgress * jumpProgress : 1 - Math.pow(-2 * jumpProgress + 2, 2) / 2;
+    const jumpLift = player.jumpTime > 0 ? Math.sin(jumpEase * Math.PI) * 15 : 0;
+    const bob = player.jumpTime > 0 ? -jumpLift * 0.06 : strideLift + idleBreath;
+    const bodyLean = moving ? Math.min(0.07, speedRatio * 0.07) : 0;
     const x = Math.round(player.x);
     const y = Math.round(player.y - jumpLift);
     const side = player.facing === "left" || player.facing === "right";
@@ -268,6 +272,7 @@ export class WorldRenderer {
     c.ellipse(x, player.y + 7, player.jumpTime > 0 ? 7 : 10, player.jumpTime > 0 ? 2.3 : 3.4, 0, 0, Math.PI * 2);
     c.fill();
     c.translate(x, y + bob);
+    c.rotate(bodyLean * (player.facing === "left" ? -1 : 1));
     c.scale(mirror, 1);
 
     // Small backpack silhouette and straps.
@@ -279,14 +284,16 @@ export class WorldRenderer {
     c.fillRect(-7, -9, 1, 2);
 
     // Feet and boots use alternating step poses.
-    const legA = moving ? Math.round(stride * 2.3) : 0;
+    const legA = moving ? Math.round(stride * 2.7) : 0;
     const legB = -legA;
+    const footLiftA = moving ? Math.max(0, Math.cos(walking)) * 1.4 * speedRatio : 0;
+    const footLiftB = moving ? Math.max(0, -Math.cos(walking)) * 1.4 * speedRatio : 0;
     c.fillStyle = "#26302c";
-    c.fillRect(-5, -1 + legA, 4, 7);
-    c.fillRect(1, -1 + legB, 4, 7);
+    c.fillRect(-5, -1 + legA - footLiftA, 4, 7);
+    c.fillRect(1, -1 + legB - footLiftB, 4, 7);
     c.fillStyle = "#47392e";
-    c.fillRect(-6, 4 + legA, 6, 3);
-    c.fillRect(1, 4 + legB, 6, 3);
+    c.fillRect(-6, 4 + legA - footLiftA, 6, 3);
+    c.fillRect(1, 4 + legB - footLiftB, 6, 3);
     c.fillStyle = "#a07b52";
     c.fillRect(-5, 4 + legA, 2, 1);
     c.fillRect(2, 4 + legB, 2, 1);
@@ -308,11 +315,11 @@ export class WorldRenderer {
     c.fillRect(-7, -2, 14, 2);
 
     // Arms swing while walking and brace during actions.
-    const armSwing = moving ? stride * 2.2 : 0;
+    const armSwing = moving ? stride * 2.5 : 0;
     const armLift = action ? (action.type === "chop" ? -2 : 1) : 0;
     c.save();
     c.translate(-8, -11);
-    c.rotate(moving ? -stride * 0.16 : 0);
+    c.rotate(moving ? -armSwing * 0.075 : 0);
     c.fillStyle = "#15504b"; c.fillRect(-1, 0, 4, 7);
     c.fillStyle = "#d7a77e"; c.fillRect(-1, 5, 4, 4);
     c.restore();
