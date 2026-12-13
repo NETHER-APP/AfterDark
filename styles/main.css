@@ -379,3 +379,26 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .meter { height:7px; }
   .stamina { height:9px; }
 }
+
+
+/* Inline SVG icon system: explicit strokes prevent browser-default black fills. */
+.hud svg, .action-button svg, .rotate-icon svg {
+  display:block; width:19px; height:19px; flex:0 0 auto;
+  overflow:visible; color:currentColor;
+}
+.hud svg path, .hud svg circle, .hud svg rect, .hud svg line,
+.action-button svg path, .action-button svg circle, .action-button svg rect,
+.action-button svg line, .rotate-icon svg path {
+  fill:none; stroke:currentColor; stroke-width:1.8;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+.meter-label svg { width:13px; height:13px; stroke-width:2; }
+.location-icon { width:17px !important; height:17px !important; color:#a8c97c; }
+.icon-button { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; }
+.icon-button > svg { width:19px; height:19px; }
+.inventory-open small { color:#c4d5ad; font:bold 6px ui-monospace,monospace; letter-spacing:.12em; }
+.action-glyph { width:23px !important; height:23px !important; stroke-width:2.1 !important; }
+.chop-action .action-glyph { width:27px !important; height:27px !important; }
+.jump-action .action-glyph { color:#d5e8b6; }
+.attack-action .action-glyph { color:#e5c2a2; }
+.chop-action .action-glyph { color:#e0d5a9; }
