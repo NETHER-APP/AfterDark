@@ -62,7 +62,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v3/,
+assert.match(read("service-worker.js"), /afterdark-web-v4/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -136,8 +136,9 @@ assert.equal(testInventory.add("wood", 5).added, 5);
 assert.equal(testInventory.craft("torch").ok, true);
 assert.equal(testInventory.count("torch"), 2);
 assert.ok(ITEMS.wood && RECIPES.bandage, "Item catalog or crafting recipes are missing.");
+testPlayer.health = 60;
 assert.equal(testInventory.useItem("small_potion", testPlayer).ok, true);
-assert.equal(testPlayer.health, 100);
+assert.equal(testPlayer.health, 95);
 assert.equal(testPlayer.state, "idle");
 testPlayer.update(0.1, 1, 0);
 assert.ok(testPlayer.x > 0, "Player movement did not update world position.");
