@@ -422,7 +422,7 @@ function triggerAction(action) {
       player.setFacing(animal.x - player.x, animal.y - player.y);
       animalTargets.set(animal.id, animal);
       if (!animalHealth.has(animal.id)) animalHealth.set(animal.id, animal.type === "cow" ? 4 : 3);
-      wildlifeAI.startle(animal, player);
+      wildlifeAI.provoke(animal, player);
     }
     if (!player.startAction("attack", animal?.id || null)) showToast("Stamina belum cukup.");
     else if (animal) showToast("Hewan waspada dan mencoba kabur. Kejar dengan hati-hati.");
@@ -432,7 +432,21 @@ function triggerAction(action) {
 
 function processEvents(events) {
   for (const event of events) {
-    if (event.type === "chop" && event.targetId) {
+    if (event.type === "wildlifeCharge") {
+      const damage = event.animal === "cow" ? 9 : 6;
+      const dx = player.x - (event.x ?? player.x - 1);
+      const dy = player.y - (event.y ?? player.y);
+      const length = Math.hypot(dx, dy) || 1;
+      player.vx += (dx / length) * 92;
+      player.vy += (dy / length) * 92;
+      player.health = Math.max(0, player.health - damage);
+      player.action = null;
+      showToast(event.animal === "cow"
+        ? "Sapi menyeruduk! Jaga jarak dan hindari jalurnya."
+        : "Babi menerjang! Mundur dan beri ruang.");
+      updateHud();
+      markDirty();
+    } else if (event.type === "chop" && event.targetId) {
       const target = treeTargets.get(event.targetId);
       if (!target || removedObjects.has(target.id)) continue;
       const wood = inventory.add("wood", 3).added;
@@ -447,9 +461,14 @@ function processEvents(events) {
     } else if (event.type === "attack" && event.targetId) {
       const target = animalTargets.get(event.targetId);
       if (!target || removedObjects.has(target.id)) continue;
+      const hitDistance = Math.hypot(target.x - player.x, target.y - player.y);
+      if (hitDistance > 46) {
+        showToast("Hewan berhasil menghindar dari seranganmu.");
+        continue;
+      }
       const remaining = Math.max(0, (animalHealth.get(target.id) ?? (target.type === "cow" ? 4 : 3)) - 1);
       animalHealth.set(target.id, remaining);
-      wildlifeAI.startle(target, player);
+      wildlifeAI.provoke(target, player);
       if (remaining > 0) {
         showToast(target.type + " berhasil menghindar · ketahanan tersisa " + remaining);
         continue;
@@ -621,7 +640,8 @@ function frame(now) {
     ? touchControls.getMovement() : { x: 0, y: 0 };
   const events = player.update(dt, movement.x, movement.y);
   processEvents(events);
-  wildlifeAI.update(generator, player, dt, removedObjects);
+  const wildlifeEvents = wildlifeAI.update(generator, player, dt, removedObjects);
+  processEvents(wildlifeEvents);
 
   const follow = Math.min(1, dt * 8);
   camera.x += (player.x - camera.x) * follow;
@@ -659,7 +679,7 @@ window.addEventListener("pagehide", () => { markDirty(); saveNow(); });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js?v=18", {
+    navigator.serviceWorker.register("./service-worker.js?v=19", {
       updateViaCache: "none"
     }).then((registration) => registration.update()).catch((error) => {
       console.warn("Service worker gagal diperbarui:", error);
