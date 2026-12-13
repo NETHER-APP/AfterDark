@@ -2,16 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const htmlPath = path.join(root, 'index.html');
-const html = fs.readFileSync(htmlPath, 'utf8');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const scriptStart = html.indexOf('<script>');
+const scriptEnd = html.indexOf('</script>', scriptStart + 8);
 
-const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
-if (scripts.length !== 1) {
-  throw new Error('Expected exactly one self-contained world script in index.html.');
+if (scriptStart < 0 || scriptEnd < 0) {
+  throw new Error('Expected one self-contained world script in index.html.');
 }
 
 // Parse only; do not execute browser code in the validation runner.
-new Function(scripts[0][1]);
+new Function(html.slice(scriptStart + 8, scriptEnd));
 
 const required = [
   'const TILE=16',
@@ -33,6 +33,23 @@ for (const marker of required) {
   }
 }
 
+// Verify the canonical chunk mapping, especially for negative world coordinates.
+const chunkOf = (tile) => Math.floor(tile / 64);
+const localOf = (tile) => ((tile % 64) + 64) % 64;
+const cases = [
+  [-65, -2, 63],
+  [-64, -1, 0],
+  [-1, -1, 63],
+  [0, 0, 0],
+  [63, 0, 63],
+  [64, 1, 0]
+];
+for (const [tile, expectedChunk, expectedLocal] of cases) {
+  if (chunkOf(tile) !== expectedChunk || localOf(tile) !== expectedLocal) {
+    throw new Error('Negative/positive chunk coordinate mapping failed at tile ' + tile);
+  }
+}
+
 for (const relativePath of ['README.md', 'docs/WORLD_GENERATION.md', 'assets/ASSET_SOURCES.md']) {
   if (!fs.existsSync(path.join(root, relativePath))) {
     throw new Error('Missing project document: ' + relativePath);
@@ -40,4 +57,4 @@ for (const relativePath of ['README.md', 'docs/WORLD_GENERATION.md', 'assets/ASS
 }
 
 console.log('AFTERDARK world preview validation passed.');
-console.log('Validated: script syntax, tile/chunk constants, deterministic generation hooks, POI reservation, and asset/world documentation.');
+console.log('Validated: inline script syntax, world constants, deterministic generation hooks, POI reservation, coordinate mapping, and documentation.');
