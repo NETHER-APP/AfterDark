@@ -37,8 +37,9 @@ The renderer crops the atlas into reusable canvas patterns once at load time. If
 ## Fullscreen and landscape rules
 
 1. manifest.webmanifest requests orientation landscape and display fullscreen for installed PWA launches.
-2. The fullscreen button calls requestFullscreen() only after a direct user gesture.
-3. Once fullscreen succeeds, the app attempts screen.orientation.lock("landscape").
+2. In a normal browser tab, the runtime attempts requestFullscreen() on the first direct user gesture while the device is landscape; it then attempts screen.orientation.lock("landscape").
+3. The menu retains a manual fullscreen toggle as a fallback.
+4. The app cannot force browser fullscreen on page load without user activation; browsers intentionally restrict this. Installing the PWA is the route to launch directly in its declared fullscreen display mode.
 4. A browser that rejects or does not implement the APIs shows a clear message; it must not be treated as a successful lock.
 5. CSS uses dynamic viewport units and safe-area insets to keep the canvas and HUD inside the available display.
 6. Portrait mode shows a rotate-device overlay rather than squeezing the game UI.
@@ -47,13 +48,13 @@ A normal website cannot guarantee silent forced fullscreen or automatic rotation
 
 ## Player and touch controls
 
-The current preview includes a locally drawn pixel-art survivor with idle, walk, jump, chop, and attack animation states. The joystick controls movement; action buttons trigger jump, chopping, and a non-graphic attack animation. Keyboard movement uses WASD or arrow keys, with Space to jump, E to chop, and F to attack. Chopping a nearby tree takes three hits and awards three wood; this is a small prototype interaction, not the full harvesting or inventory system.
+The current preview includes a locally drawn pixel-art survivor with idle breathing, directional walking, footstep bob, jump arc, chopping wind-up/impact/recovery, and sword swing states. The joystick controls movement; action buttons trigger jump, chopping, and a non-graphic attack animation. Keyboard movement uses WASD or arrow keys, with Space to jump, E to chop, and F to attack. Chopping a nearby tree takes three hits and awards three wood when the backpack has room.
 
-The HUD keeps health, stamina, biome, tile coordinates, and collected wood visible. World seed, camera recenter, zoom, and fullscreen controls are grouped in the menu to keep the play area uncluttered.
+The HUD keeps health, stamina, biome, tile coordinates, and wood visible, with a five-slot quickbar and compact action controls. The inventory has 24 slots, stack limits, item weights, a 60 kg carry limit, tool/weapon/head equipment, consumables, item drop, sorting, quickbar assignment, and a small recipe list for torches, bandages, arrows and a camp kit. The local save uses a versioned IndexedDB database and stores seed, player position, health/stamina, inventory/equipment, partially harvested trees, and removed trees; localStorage is a fallback when IndexedDB is unavailable. World seed, camera recenter, zoom, and fullscreen controls are grouped in the menu.
 
 ## Offline behavior
 
-The service worker precaches the app shell, gameplay modules, and texture atlas. Later game saves will use IndexedDB for the browser build. A future Android wrapper may use SQLite without changing world-generation coordinates or object IDs.
+The service worker precaches the app shell, gameplay modules, and texture atlas. The browser build persists the current player and inventory profile in IndexedDB. A future Android wrapper may use SQLite without changing world-generation coordinates or object IDs.
 
 ## Performance notes
 
