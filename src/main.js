@@ -171,7 +171,7 @@ function updateHud() {
   survivalPanel.classList.toggle("energy-low", energy <= 20);
   woodCount.textContent = String(inventory.count("wood"));
   hudCoins.textContent = String(inventory.currency);
-  chopButton.disabled = inventory.equipment.tool !== "axe";
+  chopButton.disabled = false;
   attackButton.disabled = player.energy < 8 || !inventory.equipment.weapon;
   jumpButton.disabled = player.energy < 5;
   if (player.state === "walk") statusText.textContent = "MENJELAJAH";
