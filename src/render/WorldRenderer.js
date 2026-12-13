@@ -242,7 +242,119 @@ export class WorldRenderer {
     return surface;
   }
 
-  render(camera, width, height, dpr = 1) {
+  drawPlayer(player) {
+    const c = this.ctx;
+    const moving = player.state === "walk";
+    const phase = player.animationTime;
+    const stride = moving ? Math.sin(phase * 13) : 0;
+    const bob = moving ? Math.abs(Math.sin(phase * 13)) * 1.2 : Math.sin(phase * 2.1) * 0.45;
+    const jumpProgress = player.jumpTime > 0 ? 1 - player.jumpTime / player.jumpDuration : 0;
+    const jumpLift = player.jumpTime > 0 ? Math.sin(jumpProgress * Math.PI) * 12 : 0;
+    const x = Math.round(player.x);
+    const y = Math.round(player.y - jumpLift);
+
+    c.save();
+    c.fillStyle = "rgba(5,12,8,.34)";
+    c.beginPath();
+    c.ellipse(x, player.y + 7, player.jumpTime > 0 ? 7 : 10, player.jumpTime > 0 ? 2.5 : 3.5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.translate(x, y + bob);
+
+    const legA = Math.round(stride * 2);
+    const legB = -legA;
+    c.fillStyle = "#202a27";
+    c.fillRect(-5, 0 + legA, 4, 6);
+    c.fillRect(1, 0 + legB, 4, 6);
+    c.fillStyle = "#463b30";
+    c.fillRect(-6, 4 + legA, 5, 3);
+    c.fillRect(1, 4 + legB, 5, 3);
+
+    c.fillStyle = "#174d4b";
+    c.fillRect(-7, -12, 14, 13);
+    c.fillStyle = "#23726a";
+    c.fillRect(-6, -11, 12, 10);
+    c.fillStyle = "#3a9180";
+    c.fillRect(-5, -10, 3, 5);
+    c.fillStyle = "#173f40";
+    c.fillRect(4, -10, 2, 8);
+    c.fillStyle = "#aa8056";
+    c.fillRect(-2, -13, 4, 3);
+
+    const side = player.facing === "left" || player.facing === "right";
+    const back = player.facing === "up";
+    c.fillStyle = "#e2b98e";
+    c.fillRect(-5, -24, 10, 11);
+    c.fillStyle = "#d3a77e";
+    c.fillRect(-5, -17, 10, 4);
+    c.fillStyle = "#563927";
+    c.fillRect(-6, -26, 12, 5);
+    c.fillRect(-6, -23, 3, 7);
+    c.fillRect(3, -23, 3, 7);
+    c.fillRect(-3, -28, 7, 3);
+    c.fillStyle = "#755038";
+    c.fillRect(-2, -27, 5, 2);
+    if (!back) {
+      c.fillStyle = "#30251f";
+      if (side) c.fillRect(player.facing === "left" ? -3 : 1, -20, 2, 2);
+      else {
+        c.fillRect(-3, -20, 2, 2);
+        c.fillRect(2, -20, 2, 2);
+      }
+      c.fillStyle = "#ad7159";
+      if (!side) c.fillRect(-1, -16, 2, 1);
+    }
+
+    const armSwing = moving ? stride * 2 : 0;
+    c.fillStyle = "#d9ad83";
+    c.fillRect(-9, -10 + armSwing, 3, 7);
+    c.fillRect(6, -10 - armSwing, 3, 7);
+    c.fillStyle = "#1b5652";
+    c.fillRect(-8, -12 + armSwing, 3, 5);
+    c.fillRect(5, -12 - armSwing, 3, 5);
+
+    if (player.action) {
+      const progress = Math.min(1, player.action.time / (player.action.type === "chop" ? 0.72 : 0.48));
+      const facingAngle = player.facing === "up" ? 0 : player.facing === "right" ? Math.PI / 2 :
+        player.facing === "down" ? Math.PI : -Math.PI / 2;
+      c.save();
+      c.translate(7, -9);
+      const swingAngle = player.action.type === "chop"
+        ? -0.95 + progress * 1.9
+        : -1.35 + progress * 2.25;
+      c.rotate(facingAngle + swingAngle);
+      if (player.action.type === "chop") {
+        c.fillStyle = "#785438";
+        c.fillRect(-1, -13, 2, 13);
+        c.fillStyle = "#bec8bf";
+        c.fillRect(-4, -15, 7, 5);
+        c.fillStyle = "#65736b";
+        c.fillRect(1, -14, 2, 3);
+      } else {
+        c.fillStyle = "#7a644a";
+        c.fillRect(-1, -10, 2, 8);
+        c.fillStyle = "#c8d5cb";
+        c.fillRect(-1, -20, 2, 11);
+        c.fillRect(-3, -17, 2, 5);
+      }
+      c.restore();
+      if (player.action.type === "attack") {
+        c.strokeStyle = "rgba(220,238,213,.78)";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.arc(0, -11, 17, -1.9 + progress * 0.3, -0.45 + progress * 1.25);
+        c.stroke();
+      }
+    }
+
+    if (player.jumpTime > 0) {
+      c.fillStyle = "rgba(226,239,207,.7)";
+      c.fillRect(-8, -30, 2, 2);
+      c.fillRect(7, -27, 2, 2);
+    }
+    c.restore();
+  }
+
+  render(camera, width, height, dpr = 1, player = null) {
     const ctx = this.ctx;
     if (!width || !height) return;
     this.frame++;
@@ -274,10 +386,23 @@ export class WorldRenderer {
     const objects = [];
     for (const chunk of visible) for (const object of chunk.objects) {
       if (object.x > camera.x - halfW - 42 && object.x < camera.x + halfW + 42 &&
-          object.y > camera.y - halfH - 42 && object.y < camera.y + halfH + 42) objects.push(object);
+          object.y > camera.y - halfH - 42 && object.y < camera.y + halfH + 42 &&
+          !(this.removedObjects && this.removedObjects.has(object.id))) objects.push(object);
     }
     if (objects.length > 1) objects.sort((a, b) => a.y - b.y || a.x - b.x);
-    for (const object of objects) this.drawObject(object);
+    if (player) {
+      let playerDrawn = false;
+      for (const object of objects) {
+        if (!playerDrawn && object.y > player.y) {
+          this.drawPlayer(player);
+          playerDrawn = true;
+        }
+        this.drawObject(object);
+      }
+      if (!playerDrawn) this.drawPlayer(player);
+    } else {
+      for (const object of objects) this.drawObject(object);
+    }
     ctx.textAlign = "center";
     ctx.font = "6px ui-monospace,monospace";
     for (const object of objects) {
@@ -289,10 +414,12 @@ export class WorldRenderer {
       ctx.fillStyle = "#dce8d2";
       ctx.fillText(label, object.x, object.y + 20);
     }
-    ctx.fillStyle = "#d9e7bd";
-    ctx.fillRect(-5, -5, 10, 1); ctx.fillRect(-5, 4, 10, 1);
-    ctx.fillRect(-5, -4, 1, 8); ctx.fillRect(4, -4, 1, 8);
-    ctx.fillStyle = "#f3df9c"; ctx.fillRect(-1, -1, 2, 2);
+    if (!player) {
+      ctx.fillStyle = "#d9e7bd";
+      ctx.fillRect(-5, -5, 10, 1); ctx.fillRect(-5, 4, 10, 1);
+      ctx.fillRect(-5, -4, 1, 8); ctx.fillRect(4, -4, 1, 8);
+      ctx.fillStyle = "#f3df9c"; ctx.fillRect(-1, -1, 2, 2);
+    }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.onFrame(this.generator.getStatsAt(Math.floor(camera.x / TILE_SIZE), Math.floor(camera.y / TILE_SIZE)));
   }
