@@ -117,7 +117,9 @@ export class Inventory {
     const target = def?.equipSlot;
     if (!EQUIPMENT_SLOTS.includes(target)) return { ok: false, message: "Item ini tidak bisa dipakai." };
     const previous = this.equipment[target];
-    if (previous && !this.canAdd(previous, 1)) return { ok: false, message: "Inventory penuh untuk menukar equipment." };
+    const projectedWeight = this.weight - def.weight + (previous ? ITEMS[previous].weight : 0);
+    if (previous && (projectedWeight > this.maxWeight + 1e-6 || !this.items.some((entry, i) => i !== index && !entry)))
+      return { ok: false, message: "Inventory penuh untuk menukar equipment." };
     this.items[index] = null;
     if (previous) this.add(previous, 1);
     this.equipment[target] = slot.id;
