@@ -164,7 +164,7 @@ assert.ok(testPlayer.x > 0, "Player movement did not update world position.");
 assert.equal(testPlayer.startAction("chop", "validation-tree"), true);
 assert.equal(testPlayer.action.duration, 0.94);
 assert.equal(testPlayer.action.impactAt, 0.48);
-const chopEvents = testPlayer.update(0.44, 0, 0);
+const chopEvents = testPlayer.update(0.49, 0, 0);
 assert.ok(chopEvents.some((event) => event.type === "chop"),
   "Chop action did not produce its animation hit event.");
 testPlayer.update(0.4, 0, 0);
