@@ -4,6 +4,7 @@ import Player from "./player/Player.js";
 import Inventory, { ITEMS } from "./inventory/Inventory.js";
 import SaveManager from "./save/SaveManager.js";
 import InventoryUI from "./ui/InventoryUI.js";
+import NPCDialog from "./ui/NPCDialog.js";
 import CameraController from "./input/CameraController.js";
 import TouchControls from "./input/TouchControls.js";
 import FullscreenController from "./ui/FullscreenController.js";
@@ -24,6 +25,9 @@ const healthCount = $("healthCount");
 const energyCount = $("energyCount");
 const survivalPanel = $("survivalPanel");
 const chopButton = $("chopButton");
+const chopLabel = chopButton.querySelector("small");
+const hudCoins = $("hudCoins");
+const npcRoot = $("npcDialog");
 const attackButton = $("attackButton");
 const jumpButton = $("jumpButton");
 const inventoryPanel = $("inventoryPanel");
@@ -34,6 +38,8 @@ let generator = new WorldGenerator();
 const removedObjects = new Set();
 const treeHits = new Map();
 const treeTargets = new Map();
+let shelterLevel = 0;
+const chopHold = { active: false, elapsed: 0, target: null };
 const inventory = Inventory.starter();
 let player = new Player(generator);
 player.inventory = inventory;
@@ -74,7 +80,8 @@ function saveSnapshot() {
     },
     inventory: inventory.toJSON(),
     removedObjects: [...removedObjects],
-    treeHits: [...treeHits.entries()]
+    treeHits: [...treeHits.entries()],
+    shelterLevel
   };
 }
 
@@ -102,6 +109,8 @@ async function restoreSavedGame() {
     player.generator = generator;
   }
   if (saved.inventory) inventory.restore(saved.inventory);
+  shelterLevel = Math.max(0, Math.min(3, Number(saved.shelterLevel) || 0));
+  renderer.shelterLevel = shelterLevel;
   if (saved.player) {
     player.x = Number.isFinite(saved.player.x) ? saved.player.x : 0;
     player.y = Number.isFinite(saved.player.y) ? saved.player.y : 0;
@@ -161,6 +170,7 @@ function updateHud() {
   survivalPanel.classList.toggle("health-critical", health <= 25);
   survivalPanel.classList.toggle("energy-low", energy <= 20);
   woodCount.textContent = String(inventory.count("wood"));
+  hudCoins.textContent = String(inventory.currency);
   chopButton.disabled = player.energy < 8 || inventory.equipment.tool !== "axe";
   attackButton.disabled = player.energy < 8 || !inventory.equipment.weapon;
   jumpButton.disabled = player.energy < 5;
@@ -221,7 +231,7 @@ function findNearbyTree() {
   for (const cy of ys) for (const cx of xs) {
     const chunk = generator.getChunk(cx, cy);
     for (const object of chunk.objects) {
-      if (!["pine", "oak", "birch", "willow", "deadTree"].includes(object.type)) continue;
+      if (!["pine", "oak", "appleTree", "birch", "willow", "deadTree"].includes(object.type)) continue;
       if (removedObjects.has(object.id)) continue;
       const distance = Math.hypot(object.x - player.x, object.y - player.y);
       if (distance < nearestDistance) {
@@ -233,70 +243,113 @@ function findNearbyTree() {
   return nearest;
 }
 
-function triggerAction(action) {
-  if (action === "jump") {
-    if (!player.jump()) showToast("Energi belum cukup.");
-    markDirty();
-    return;
+function findNearbyObject(types, maxDistance = 58) {
+  const chunkPixels = CHUNK_SIZE * TILE_SIZE;
+  const cx = Math.floor(player.x / chunkPixels), cy = Math.floor(player.y / chunkPixels);
+  let nearest = null, distanceBest = maxDistance;
+  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+    const chunk = generator.getChunk(cx + ox, cy + oy);
+    for (const object of chunk.objects) {
+      if (!types.includes(object.type) || removedObjects.has(object.id)) continue;
+      const distance = Math.hypot(object.x - player.x, object.y - player.y);
+      if (distance < distanceBest) { nearest = object; distanceBest = distance; }
+    }
   }
-  if (action === "chop") {
-    if (inventory.equipment.tool !== "axe") {
-      showToast("Pasang Woodcutter Axe di inventory.");
+  return nearest;
+}
+
+function stopChopHold() {
+  chopHold.active = false;
+  chopHold.elapsed = 0;
+  chopHold.target = null;
+  chopButton.style.setProperty("--hold-progress", "0");
+  if (chopLabel) chopLabel.textContent = "CHOP";
+}
+
+function triggerAction(action) {
+  if (action === "chopEnd") { stopChopHold(); return; }
+  if (action === "chopStart") {
+    if (inventory.equipment.tool !== "axe") { showToast("Pasang Woodcutter Axe di inventory."); return; }
+    const trader = findNearbyObject(["trader"], 54);
+    if (trader) { npcDialog.open(); stopChopHold(); return; }
+    const plant = findNearbyObject(["berryBush", "mushroom"], 48);
+    if (plant) {
+      const amount = plant.type === "berryBush" ? 3 : 1;
+      const added = inventory.add("berries", amount).added;
+      if (added > 0) {
+        removedObjects.add(plant.id);
+        showToast("Buah liar dikumpulkan · +" + added);
+        refreshInventory();
+      } else showToast("Tas penuh. Kosongkan inventory dahulu.");
       return;
     }
     const tree = findNearbyTree();
-    if (!tree) {
-      showToast("Dekati pohon untuk menebang.");
-      return;
-    }
+    if (!tree) { showToast("Dekati pohon, tanaman, atau Mira untuk berinteraksi."); return; }
+    if (player.action) return;
+    if (player.energy < 8) { showToast("Stamina belum cukup."); return; }
     player.setFacing(tree.x - player.x, tree.y - player.y);
-    treeTargets.set(tree.id, tree);
-    if (!player.startAction("chop", tree.id)) showToast("Energi belum cukup.");
-    else statusText.textContent = "MENEBANG";
+    chopHold.active = true;
+    chopHold.elapsed = 0;
+    chopHold.target = tree;
+    chopLabel.textContent = "HOLD 1.5s";
+    showToast("Tahan tombol sampai pohon tumbang.");
+    return;
+  }
+  if (action === "jump") {
+    if (!player.jump()) showToast("Stamina belum cukup.");
     markDirty();
     return;
   }
   if (action === "attack") {
-    if (!inventory.equipment.weapon) {
-      showToast("Pasang senjata di inventory.");
-      return;
-    }
-    if (!player.startAction("attack")) showToast("Energi belum cukup.");
-    else statusText.textContent = "MENYERANG";
+    if (!inventory.equipment.weapon) { showToast("Pasang perlengkapan pertahanan di inventory."); return; }
+    const animal = findNearbyObject(["pig", "cow", "sheep"], 62);
+    if (animal) player.setFacing(animal.x - player.x, animal.y - player.y);
+    if (!player.startAction("attack", animal?.id || null)) showToast("Stamina belum cukup.");
+    else if (animal) showToast("Memburu " + animal.type + "…");
     markDirty();
   }
 }
 
 function processEvents(events) {
   for (const event of events) {
-    if (event.type !== "chop" || !event.targetId) continue;
-    const target = treeTargets.get(event.targetId);
-    if (!target || removedObjects.has(target.id)) continue;
-    const hits = (treeHits.get(target.id) || 0) + 1;
-    if (hits >= 3) {
-      if (!inventory.canAdd("wood", 3)) {
-        treeHits.set(target.id, 2);
-        showToast("Tas penuh. Kosongkan inventory dahulu.");
-        continue;
-      }
-      inventory.add("wood", 3);
+    if (event.type === "chop" && event.targetId) {
+      const target = treeTargets.get(event.targetId);
+      if (!target || removedObjects.has(target.id)) continue;
+      const wood = inventory.add("wood", 3).added;
+      const fruit = target.type === "appleTree" ? inventory.add("apple", 2).added : 0;
       removedObjects.add(target.id);
       treeHits.delete(target.id);
       treeTargets.delete(target.id);
-      statusText.textContent = "KAYU +3";
-      showToast("Pohon tumbang · +3 wood");
+      statusText.textContent = "POHON TUMBANG";
+      showToast("Pohon tumbang · +" + wood + " kayu" + (fruit ? " · +" + fruit + " apel" : ""));
       refreshInventory();
-    } else {
-      treeHits.set(target.id, hits);
-      statusText.textContent = "POHON " + hits + "/3";
+      markDirty();
+    } else if (event.type === "attack" && event.targetId) {
+      const animal = findNearbyObject(["pig", "cow", "sheep"], 90);
+      const target = animal?.id === event.targetId ? animal : null;
+      if (!target || removedObjects.has(target.id)) continue;
+      removedObjects.add(target.id);
+      const drops = target.type === "cow" ? [["raw_meat", 2], ["milk", 1]] :
+        target.type === "sheep" ? [["raw_meat", 1], ["wool", 2]] :
+        [["raw_meat", 2], ["hide", 1]];
+      const gained = [];
+      for (const [id, qty] of drops) {
+        const amount = inventory.add(id, qty).added;
+        if (amount) gained.push("+" + amount + " " + ITEMS[id].name);
+      }
+      showToast("Hasil buruan: " + (gained.join(" · ") || "tas penuh"));
+      refreshInventory();
       markDirty();
     }
   }
 }
 
 const inventoryUI = new InventoryUI(inventoryPanel, inventory, player, refreshInventory, showToast);
+const npcDialog = new NPCDialog(npcRoot, inventory, refreshInventory, showToast,
+  () => shelterLevel, (level) => { shelterLevel = level; renderer.shelterLevel = level; markDirty(); });
 renderer = new WorldRenderer(canvas, generator, updateLocation, requestRender);
 renderer.removedObjects = removedObjects;
+renderer.shelterLevel = shelterLevel;
 const cameraControls = new CameraController(canvas, camera, requestRender, { allowPan: false });
 const touchControls = new TouchControls({
   joystick: $("joystick"),
@@ -347,6 +400,8 @@ seedButton.addEventListener("click", () => {
   player.inventory = inventory;
   player.removedObjects = removedObjects;
   inventory.restore(Inventory.starter().toJSON());
+  shelterLevel = 0; renderer.shelterLevel = 0;
+  stopChopHold();
   renderer.generator = generator;
   renderer.chunkSurfaces.clear();
   removedObjects.clear(); treeHits.clear(); treeTargets.clear();
@@ -380,7 +435,21 @@ function frame(now) {
   }
   const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 1 / 30;
   lastFrame = now;
-  const movement = inventoryPanel.hidden ? touchControls.getMovement() : { x: 0, y: 0 };
+  if (chopHold.active) {
+    chopHold.elapsed += dt;
+    chopButton.style.setProperty("--hold-progress", String(Math.min(1, chopHold.elapsed / 1.5)));
+    if (Math.hypot(chopHold.target.x - player.x, chopHold.target.y - player.y) > 72) {
+      stopChopHold();
+      showToast("Terlalu jauh dari pohon.");
+    } else if (chopHold.elapsed >= 1.5) {
+      const target = chopHold.target;
+      stopChopHold();
+      treeTargets.set(target.id, target);
+      if (player.startAction("chop", target.id)) showToast("Menebang…");
+    }
+  }
+  const movement = inventoryPanel.hidden && npcRoot.hidden && !chopHold.active
+    ? touchControls.getMovement() : { x: 0, y: 0 };
   const events = player.update(dt, movement.x, movement.y);
   processEvents(events);
 
@@ -388,6 +457,11 @@ function frame(now) {
   camera.x += (player.x - camera.x) * follow;
   camera.y += (player.y - camera.y) * follow;
   renderer.render(camera, width, height, dpr, player);
+  const nearbyTrader = findNearbyObject(["trader"], 54);
+  const nearbyPlant = findNearbyObject(["berryBush", "mushroom"], 48);
+  const nearbyTree = findNearbyTree();
+  if (!chopHold.active && chopLabel) chopLabel.textContent =
+    nearbyTrader ? "TALK" : nearbyPlant ? "GATHER" : nearbyTree ? "HOLD" : "CHOP";
   updateHud();
 
   autosaveClock += dt;
@@ -414,7 +488,7 @@ window.addEventListener("pagehide", () => { markDirty(); saveNow(); });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js?v=11", {
+    navigator.serviceWorker.register("./service-worker.js?v=12", {
       updateViaCache: "none"
     }).then((registration) => registration.update()).catch((error) => {
       console.warn("Service worker gagal diperbarui:", error);
