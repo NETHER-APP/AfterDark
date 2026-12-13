@@ -171,7 +171,7 @@ function updateHud() {
   survivalPanel.classList.toggle("energy-low", energy <= 20);
   woodCount.textContent = String(inventory.count("wood"));
   hudCoins.textContent = String(inventory.currency);
-  chopButton.disabled = player.energy < 8 || inventory.equipment.tool !== "axe";
+  chopButton.disabled = inventory.equipment.tool !== "axe";
   attackButton.disabled = player.energy < 8 || !inventory.equipment.weapon;
   jumpButton.disabled = player.energy < 5;
   if (player.state === "walk") statusText.textContent = "MENJELAJAH";
@@ -269,7 +269,6 @@ function stopChopHold() {
 function triggerAction(action) {
   if (action === "chopEnd") { stopChopHold(); return; }
   if (action === "chopStart") {
-    if (inventory.equipment.tool !== "axe") { showToast("Pasang Woodcutter Axe di inventory."); return; }
     const trader = findNearbyObject(["trader"], 54);
     if (trader) { npcDialog.open(); stopChopHold(); return; }
     const plant = findNearbyObject(["berryBush", "mushroom"], 48);
@@ -286,6 +285,11 @@ function triggerAction(action) {
     }
     const tree = findNearbyTree();
     if (!tree) { showToast("Dekati pohon, tanaman, atau Mira untuk berinteraksi."); return; }
+    if (inventory.equipment.tool !== "axe") { showToast("Pasang Woodcutter Axe untuk menebang."); return; }
+    if (!inventory.canAdd("wood", 3) || (tree.type === "appleTree" && !inventory.canAdd("apple", 2))) {
+      showToast("Tas penuh. Kosongkan inventory dahulu.");
+      return;
+    }
     if (player.action) return;
     if (player.energy < 8) { showToast("Stamina belum cukup."); return; }
     player.setFacing(tree.x - player.x, tree.y - player.y);
