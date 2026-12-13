@@ -155,6 +155,8 @@ export class WorldRenderer {
       c.fillStyle = "#e7cf9d"; c.fillRect(x - 3, y - 10, 6, 2);
       c.fillStyle = "#d7bd78"; c.fillRect(x + 8, y - 8, 3, 12);
     } else if (["pig", "cow", "sheep"].includes(o.type)) {
+      c.save();
+      c.translate(0, Math.round(Math.sin(this.frame * 0.09 + v * 8) * 0.7));
       this.shadow(x, y, 19);
       if (o.type === "cow") {
         c.fillStyle = "#e8e0c9"; c.fillRect(x - 9, y - 7, 18, 11);
@@ -170,6 +172,7 @@ export class WorldRenderer {
         c.fillStyle = "#7c4d43"; c.fillRect(x + 8, y - 11, 3, 3);
       }
       c.fillStyle = "#4b3d32"; c.fillRect(x - 6, y + 2, 2, 5); c.fillRect(x + 4, y + 2, 2, 5);
+      c.restore();
     } else if (o.type === "bush" || o.type === "berryBush") {
       this.shadow(x, y, 21);
       c.fillStyle = "#263f2d"; c.fillRect(x - 9, y - 3, 18, 8);
