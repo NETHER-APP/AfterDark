@@ -13,7 +13,8 @@ const APP_SHELL = [
   "./src/input/CameraController.js",
   "./src/input/TouchControls.js",
   "./src/ui/FullscreenController.js",
-  "./src/ui/InventoryUI.js",\n  "./src/ui/NPCDialog.js",
+  "./src/ui/InventoryUI.js",
+  "./src/ui/NPCDialog.js",
   "./assets/textures/world-atlas.svg"
 ];
 
