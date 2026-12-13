@@ -47,6 +47,14 @@ assert.ok(rendererSource.includes("world-atlas.svg"),
   "Renderer is not wired to the 2048 texture atlas.");
 assert.ok(read("service-worker.js").includes("world-atlas.svg"),
   "Service worker must cache the atlas.");
+assert.match(rendererSource, /createChunkSurface\\(chunk\\)/,
+  "Terrain must be rasterized into reusable chunk surfaces.");
+assert.match(rendererSource, /maxCachedSurfaces/,
+  "Chunk surface cache must have a memory bound.");
+assert.match(rendererSource, /ctx\\.drawImage\\(surface/,
+  "Visible terrain chunks must be drawn from cached surfaces.");
+assert.match(read("src/main.js"), /lowEndDevice/,
+  "Canvas resolution must adapt to low-end devices.");
 
 assert.equal(TILE_SIZE, 16);
 assert.equal(CHUNK_SIZE, 64);
