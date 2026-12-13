@@ -60,7 +60,7 @@ assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
 assert.match(read("service-worker.js"), /afterdark-web-v3/,
   "Service worker cache must be refreshed for the gameplay modules.");
-assert.match(read("service-worker.js"), /TouchControls\\.js/,
+assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
 assert.match(html, /id="joystick"/, "Virtual movement joystick is missing.");
 assert.match(html, /id="chopButton"/, "Chop action button is missing.");
