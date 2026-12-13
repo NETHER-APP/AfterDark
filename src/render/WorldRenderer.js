@@ -239,6 +239,22 @@ export class WorldRenderer {
           c.fillStyle = "#302a28"; c.fillRect(x - 34, y - 7, 20, 6);
         }
       }
+      const facilities = this.shelterFacilities || {};
+      if (o.type === "cabin" && facilities.storage) {
+        c.fillStyle = "#49372d"; c.fillRect(x - 27, y + 8, 10, 8);
+        c.fillStyle = "#a47a48"; c.fillRect(x - 26, y + 7, 8, 3);
+        c.fillStyle = "#d0ae70"; c.fillRect(x - 23, y + 9, 2, 6);
+      }
+      if (o.type === "cabin" && facilities.workbench) {
+        c.fillStyle = "#624631"; c.fillRect(x + 21, y + 12, 12, 3);
+        c.fillRect(x + 23, y + 15, 2, 5); c.fillRect(x + 30, y + 15, 2, 5);
+        c.fillStyle = "#c19a61"; c.fillRect(x + 24, y + 10, 6, 2);
+      }
+      if (o.type === "cabin" && facilities.rainCollector) {
+        c.fillStyle = "#4b625b"; c.fillRect(x - 29, y - 17, 8, 10);
+        c.fillStyle = "#8aa9a0"; c.fillRect(x - 28, y - 18, 6, 2);
+        c.fillStyle = "#79a8b0"; c.fillRect(x - 27, y - 13, 4, 4);
+      }
       if (o.type === "cabin" && (this.shelterCondition ?? 100) < 45) {
         c.fillStyle = "#49372d"; c.fillRect(x - 12, y - 20, 7, 2);
         c.fillRect(x + 7, y + 7, 6, 2);
