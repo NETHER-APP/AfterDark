@@ -34,6 +34,7 @@ const modules = [
   "src/ui/InventoryUI.js",
   "src/ui/NPCDialog.js",
   "src/world/WorldGenerator.js",
+  "src/world/WildlifeAI.js",
   "src/render/WorldRenderer.js",
   "src/input/CameraController.js",
   "src/input/TouchControls.js",
@@ -63,7 +64,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v16/,
+assert.match(read("service-worker.js"), /afterdark-web-v17/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -165,9 +166,15 @@ assert.ok(["appleTree", "berryBush", "fiberPlant", "ironVein", "coalDeposit", "g
   "Biome food plants, material deposits, trader and habitat-specific wildlife are missing.");
 assert.match(read("src/main.js"), /findNearbyObject\(\["fiberPlant"\]/, "Fiber plants must be harvestable.");
 assert.match(read("src/main.js"), /findNearbyObject\(\["rock", "ironVein", "coalDeposit", "goldVein"\]/, "Mineral nodes must be mineable.");
+assert.match(read("src/main.js"), /activityHold\.elapsed \/ activityHold\.duration/, "Mining and gathering must use timed hold progress.");
+assert.match(read("src/main.js"), /wildlifeAI\.update\(/, "Wildlife AI must update during gameplay.");
+assert.match(read("src/world/WildlifeAI.js"), /mode = "flee"/, "Wildlife must flee when threatened.");
+assert.match(read("src/main.js"), /animalHealth/, "Wildlife must have multi-hit durability.");
 assert.match(read("src/main.js"), /inventory\.equipment\.tool !== "pickaxe"/, "Mining must require a pickaxe.");
 assert.match(read("src/inventory/Inventory.js"), /inventory\.add\("pickaxe", 1\)/, "Starter inventory must include a pickaxe.");
 assert.match(read("src/main.js"), /chopHold\.elapsed \/ 1\.5/, "Chopping must require a 1.5-second hold.");
+assert.match(read("src/main.js"), /beginTimedActivity\(deposit, "mine"/, "Mining must require a timed hold.");
+assert.match(read("src/main.js"), /beginTimedActivity\(plant, "fruit"/, "Picking must require a timed hold.");
 assert.match(read("src/main.js"), /player\.startChopSwing\(\)/, "Axe swing animation must run during the hold.");
 assert.match(read("src/player/Player.js"), /startChopSwing\(\)/, "Player must expose a repeatable chop swing.");
 assert.match(read("src/ui/NPCDialog.js"), /Perbaiki shelter/, "Shelter repair action is missing.");
