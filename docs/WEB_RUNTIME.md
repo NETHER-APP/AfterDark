@@ -32,7 +32,7 @@ Each panel is 640×640, a multiple of the internal 128-pixel motif grid. This al
 
 The world simulation grid stays at 16×16 pixels per tile and 64×64 tiles per chunk. The texture atlas does not change world coordinates, collision dimensions, or biome calculations.
 
-The renderer crops the atlas into reusable canvas patterns once at load time. If the atlas has not loaded yet, palette-based fallback colors keep the world visible.
+The renderer crops the atlas into reusable canvas patterns once at load time. If the atlas has not loaded yet, palette-based fallback colors keep the world visible. Each visible chunk is rasterized to a reusable surface on first view, with a bounded LRU cache; the underlying world tile size and deterministic generation remain unchanged.
 
 ## Fullscreen and landscape rules
 
@@ -53,5 +53,8 @@ The service worker precaches the app shell and texture atlas. Later game saves w
 
 - Device pixel ratio is capped at 2 to limit canvas memory use.
 - The canvas uses nearest-neighbor rendering for deliberate pixel edges.
-- Chunk cache is bounded to 180 generated chunks.
+- Generated world chunks are bounded to 180 cached chunks.
+- Terrain is rasterized once per chunk into a reusable 1024×1024 surface; camera movement reuses those surfaces instead of recalculating every visible tile each frame.
+- Rendered chunk surfaces use a separate 48-entry LRU cache, keeping GPU/CPU canvas memory bounded while allowing nearby terrain to stay warm.
+- Low-end devices (four or fewer CPU threads, or reported memory at or below 4 GB) use a lower canvas pixel ratio to reduce fill rate and memory pressure; higher-end devices are capped at 1.5×.
 - Texture atlas image data is loaded once, cropped into nine reusable panels, then used as CanvasPattern objects.
