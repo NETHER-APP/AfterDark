@@ -42,8 +42,7 @@ const modules = [
 for (const modulePath of modules) {
   assert.ok(fs.existsSync(path.join(root, modulePath)), "Missing module: " + modulePath);
   const check = spawnSync(process.execPath, ["--check", modulePath], { encoding: "utf8" });
-  assert.equal(check.status, 0, "JavaScript syntax failed in " + modulePath + ":
-" + check.stderr);
+  assert.equal(check.status, 0, "JavaScript syntax failed in " + modulePath + ":\n" + check.stderr);
 }
 
 const atlas = read("assets/textures/world-atlas.svg");
