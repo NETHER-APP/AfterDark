@@ -1,6 +1,7 @@
 export class CameraController {
-  constructor(canvas, camera, onChange) {
+  constructor(canvas, camera, onChange, { allowPan = true } = {}) {
     this.canvas = canvas;
+    this.allowPan = allowPan;
     this.camera = camera;
     this.onChange = onChange;
     this.pointers = new Map();
@@ -18,7 +19,7 @@ export class CameraController {
       if (this.pointers.size === 1) {
         this.lastX = event.clientX;
         this.lastY = event.clientY;
-        this.dragging = true;
+        this.dragging = this.allowPan;
       } else if (this.pointers.size === 2) {
         const points = Array.from(this.pointers.values());
         this.lastPinch = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
@@ -28,7 +29,7 @@ export class CameraController {
     this.onPointerMove = (event) => {
       if (!this.pointers.has(event.pointerId)) return;
       this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (this.pointers.size === 1 && this.dragging) {
+      if (this.allowPan && this.pointers.size === 1 && this.dragging) {
         const dx = event.clientX - this.lastX, dy = event.clientY - this.lastY;
         this.camera.x -= dx / this.camera.zoom;
         this.camera.y -= dy / this.camera.zoom;
@@ -47,7 +48,7 @@ export class CameraController {
       if (this.pointers.size < 2) this.lastPinch = 0;
       if (this.pointers.size === 1) {
         const point = Array.from(this.pointers.values())[0];
-        this.lastX = point.x; this.lastY = point.y; this.dragging = true;
+        this.lastX = point.x; this.lastY = point.y; this.dragging = this.allowPan;
       } else this.dragging = false;
     };
     this.onWheel = (event) => {
