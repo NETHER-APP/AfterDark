@@ -157,6 +157,16 @@ export class Inventory {
     return { ok: true, message: recipe.name + " berhasil dibuat." };
   }
 
+  upgradeBag(cost = 100) {
+    if (this.capacity >= 48) return { ok: false, message: "Tas sudah mencapai kapasitas maksimum." };
+    if (this.currency < cost) return { ok: false, message: "Koin belum cukup untuk upgrade tas." };
+    this.currency -= cost;
+    const nextCapacity = Math.min(48, this.capacity + 6);
+    while (this.items.length < nextCapacity) this.items.push(null);
+    this.capacity = nextCapacity;
+    return { ok: true, message: "Kapasitas tas bertambah menjadi " + this.capacity + " slot." };
+  }
+
   sort() {
     this.items = this.items.filter(Boolean).sort((a, b) => {
       const ca = ITEMS[a.id]?.category || "", cb = ITEMS[b.id]?.category || "";
@@ -208,7 +218,9 @@ export class Inventory {
       return slot && ITEMS[slot.id] ? { id: slot.id, qty: Math.max(1, Math.min(ITEMS[slot.id].stack || 1, Number(slot.qty) || 1)) } : null;
     });
     this.equipment = { tool: null, weapon: null, head: null, ...(data.equipment || {}) };
-    for (const key of EQUIPMENT_SLOTS) if (this.equipment[key] && !ITEMS[this.equipment[key]]) this.equipment[key] = null;
+    for (const key of EQUIPMENT_SLOTS) {
+      if (this.equipment[key] && ITEMS[this.equipment[key]]?.equipSlot !== key) this.equipment[key] = null;
+    }
     this.quickbar = Array.from({ length: 5 }, (_, i) => ITEMS[data.quickbar?.[i]] ? data.quickbar[i] : null);
     this.currency = Math.max(0, Number(data.currency) || 0);
     this.selected = Math.max(0, Math.min(this.capacity - 1, Number(data.selected) || 0));
