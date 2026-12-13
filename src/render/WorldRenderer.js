@@ -258,8 +258,7 @@ export class WorldRenderer {
     const action = player.action;
     const actionProgress = action ? Math.min(1, action.time / action.duration) : 0;
     const smooth = (value) => value * value * (3 - 2 * value);
-    const actionStrike = action ? (actionProgress > (action.type === "chop" ? 0.32 : 0.25) &&
-      actionProgress < (action.type === "chop" ? 0.62 : 0.58)) : false;
+    const actionStrike = Boolean(action && strikeSnap > 0.12);
     const chop = action?.type === "chop";
     const windupEnd = chop ? 0.36 : 0.29;
     const strikeEnd = chop ? 0.57 : 0.55;
@@ -279,8 +278,10 @@ export class WorldRenderer {
     const side = player.facing === "left" || player.facing === "right";
     const back = player.facing === "up";
     const mirror = player.facing === "left" ? -1 : 1;
+    // Cancel the body mirror for the held tool so its blade/axe head stays correctly handed.
     const toolFacingRotation = player.facing === "up" ? Math.PI :
-      (player.facing === "left" || player.facing === "right") ? Math.PI / 2 : 0;
+      player.facing === "left" ? -Math.PI / 2 :
+      player.facing === "right" ? Math.PI / 2 : 0;
     const impactFlash = action && action.hit && actionProgress < 0.78;
 
     c.save();
@@ -348,8 +349,12 @@ export class WorldRenderer {
       c.fillStyle = "#123e3e"; c.fillRect(-1, 1, 5, 8);
       c.fillStyle = "#1d625c"; c.fillRect(0, 2, 3, 6);
       c.fillStyle = "#dfb38b"; c.fillRect(-1, 7, 5, 4);
+      c.scale(mirror, 1);
       c.rotate(toolFacingRotation);
-      const variation = (swingVariant - 0.5) * (chop ? 0.34 : 0.42);
+      const variation = (swingVariant - 0.5) * (chop ? 0.22 : 0.28);
+      const recoilWobble = recovery > 0
+        ? Math.sin(actionProgress * Math.PI * 2 + swingVariant * 5) * recovery * (chop ? 0.12 : 0.1)
+        : 0;
       let toolAngle;
       if (actionProgress < windupEnd) {
         const t = smooth(actionProgress / windupEnd);
@@ -362,7 +367,7 @@ export class WorldRenderer {
         const t = (actionProgress - strikeEnd) / (1 - strikeEnd);
         const settle = Math.exp(-t * 4.2) * Math.sin(t * 9.5);
         toolAngle = (chop ? 1.12 : 1.05) + variation * 0.35 -
-          (chop ? 2.0 : 1.55) * t + settle * (chop ? 0.34 : 0.28);
+          (chop ? 2.0 : 1.55) * t + settle * (chop ? 0.34 : 0.28) + recoilWobble;
       }
       c.rotate(toolAngle);
       if (action.type === "chop") {
@@ -386,6 +391,7 @@ export class WorldRenderer {
           ? 0.18 + strikeSnap * 0.42
           : 0.22 + strikeSnap * 0.48;
         c.save();
+        c.scale(mirror, 1);
         c.rotate(toolFacingRotation);
         c.strokeStyle = action.type === "chop"
           ? "rgba(218,190,132," + trailAlpha + ")"
