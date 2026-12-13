@@ -29,10 +29,14 @@ export class InventoryUI {
     this.root.querySelector("[data-item-use]").addEventListener("click", () => this.useSelected());
     this.root.querySelector("[data-item-equip]").addEventListener("click", () => this.equipSelected());
     this.root.querySelector("[data-item-drop]").addEventListener("click", () => this.dropSelected());
+    this.root.querySelector("[data-item-quick]").addEventListener("click", () => this.assignQuickSlot());
+    this.onKeyDown = (event) => { if (event.key === "Escape" && !this.root.hidden) this.close(); };
+    window.addEventListener("keydown", this.onKeyDown);
   }
 
   open() { this.root.hidden = false; this.render(); }
   close() { this.root.hidden = true; }
+  destroy() { window.removeEventListener("keydown", this.onKeyDown); }
   toggle() { this.root.hidden ? this.open() : this.close(); }
 
   useSelected() {
@@ -48,6 +52,17 @@ export class InventoryUI {
     const result = this.inventory.equip(this.selectedIndex);
     this.onToast(result.message);
     if (result.ok) this.onChange();
+    this.render();
+  }
+
+  assignQuickSlot() {
+    const slot = this.inventory.items[this.selectedIndex];
+    if (!slot) return;
+    let index = this.inventory.quickbar.findIndex((id) => !id);
+    if (index < 0) index = 0;
+    this.inventory.assignQuickbar(index, slot.id);
+    this.onToast(ITEMS[slot.id].name + " ditambahkan ke quick slot " + (index + 1) + ".");
+    this.onChange();
     this.render();
   }
 
@@ -102,6 +117,7 @@ export class InventoryUI {
       details.append(title, summary, meta);
       this.root.querySelector("[data-item-use]").disabled = !def.effect;
       this.root.querySelector("[data-item-equip]").disabled = !def.equipSlot;
+      this.root.querySelector("[data-item-quick]").disabled = def.category === "material" || def.category === "key";
       this.root.querySelector("[data-item-drop]").disabled = false;
     } else {
       const title = document.createElement("h3"); title.textContent = "Pilih item";
@@ -109,6 +125,7 @@ export class InventoryUI {
       details.append(title, summary);
       this.root.querySelector("[data-item-use]").disabled = true;
       this.root.querySelector("[data-item-equip]").disabled = true;
+      this.root.querySelector("[data-item-quick]").disabled = true;
       this.root.querySelector("[data-item-drop]").disabled = true;
     }
 
