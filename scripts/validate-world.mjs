@@ -87,7 +87,7 @@ assert.match(html, /class="location-icon"/, "HUD location icon is missing.");
 assert.match(html, /class="meter-label"/, "HUD survival meters need semantic icons.");
 assert.match(html, /id="energyCount"/, "Stamina value must be visible in the character HUD.");
 assert.match(css, /health-critical/, "Low-health HUD state is missing.");
-assert.match(rendererSource, /action.impactAt/, "Action animation timing must use player action timing.");
+assert.match(read("src/player/Player.js"), /this.action.impactAt/, "Action animation timing must use player action timing.");
 assert.match(html, /class="action-glyph"/, "Action buttons need function-specific SVG icons.");
 
 assert.equal(TILE_SIZE, 16);
