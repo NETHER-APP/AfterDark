@@ -31,7 +31,7 @@ const modules = [
   "src/player/Player.js",
   "src/inventory/Inventory.js",
   "src/save/SaveManager.js",
-  "src/ui/InventoryUI.js",
+  "src/ui/InventoryUI.js",\n  "src/ui/NPCDialog.js",
   "src/world/WorldGenerator.js",
   "src/render/WorldRenderer.js",
   "src/input/CameraController.js",
@@ -62,7 +62,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v11/,
+assert.match(read("service-worker.js"), /afterdark-web-v12/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -70,7 +70,7 @@ for (const moduleName of ["Inventory.js", "SaveManager.js", "InventoryUI.js"]) {
   assert.ok(read("service-worker.js").includes(moduleName),
     "Offline cache is missing " + moduleName + ".");
 }
-assert.match(html, /id="inventoryPanel"/, "Inventory dialog is missing.");
+assert.match(html, /id="inventoryPanel"/, "Inventory dialog is missing.");\nassert.match(html, /character-portrait/, "HUD brand must show the player character portrait.");\nassert.match(html, /id="npcDialog"/, "Trader dialogue panel is missing.");\nassert.match(html, /id="hudCoins"/, "HUD coin counter is missing.");
 assert.match(html, /id="inventoryButton"/, "Inventory HUD control is missing.");
 assert.match(read("src/main.js"), /addEventListener\("pointerdown"/, "Inventory must support direct touch activation.");
 assert.match(html, /data-inventory-grid/, "Inventory grid is missing.");
@@ -152,7 +152,7 @@ assert.equal(testInventory.count("small_potion"), 2);
 assert.equal(testInventory.add("wood", 5).added, 5);
 assert.equal(testInventory.craft("torch").ok, true);
 assert.equal(testInventory.count("torch"), 2);
-assert.ok(ITEMS.wood && RECIPES.bandage, "Item catalog or crafting recipes are missing.");
+assert.ok(ITEMS.wood && RECIPES.bandage && ITEMS.apple && ITEMS.raw_meat && ITEMS.wool && ITEMS.cooked_meat && RECIPES.grilled_meat, "Food, wildlife drops or crafting recipes are missing.");\nassert.ok(fs.existsSync(path.join(root, "src/ui/NPCDialog.js")), "Interactive trader module is missing.");\nassert.match(read("src/world/WorldGenerator.js"), /appleTree[\\s\\S]*berryBush[\\s\\S]*sheep/, "Biome food plants and habitat-specific wildlife are missing.");\nassert.match(read("src/main.js"), /chopHold\.elapsed \/ 1\.5/, "Chopping must require a 1.5-second hold.");\nassert.match(read("src/player/Player.js"), /Stamina is restored by eating/, "Stamina must be food-driven.");
 const bagUpgrade = Inventory.starter();
 bagUpgrade.currency = 100;
 assert.equal(bagUpgrade.upgradeBag().ok, true);
@@ -190,4 +190,4 @@ for (const required of [
 ]) assert.ok(fs.existsSync(path.join(root, required)), "Missing project file: " + required);
 
 console.log("AFTERDARK Web validation passed.");
-console.log("Validated modular entry, chunk cache, fullscreen manifest, player movement and animations, 24-slot inventory, equipment, consumables, crafting, local save modules, quickbar and offline cache.");
+console.log("Validated modular entry, procedural habitats, food and wildlife, hold-to-chop, player movement, trader barter, shelter upgrades, inventory, crafting, local save modules and offline cache.");
