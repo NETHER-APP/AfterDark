@@ -234,7 +234,7 @@ export class WorldGenerator {
         const kind = this.random(gx, gy, 202);
         let type;
         if (biome === "highland") type = kind < 0.42 ? "rock" : kind < 0.72 ? "pine" : kind < 0.86 ? "sheep" : "deadTree";
-        else if (biome === "wetland") type = kind < 0.30 ? "bush" : kind < 0.48 ? "stump" : kind < 0.76 ? "willow" : "deadTree";
+        else if (biome === "wetland") type = kind < 0.24 ? "berryBush" : kind < 0.42 ? "bush" : kind < 0.54 ? "stump" : kind < 0.78 ? "willow" : "deadTree";
         else if (biome === "meadow") type = kind < 0.28 ? "appleTree" : kind < 0.42 ? "oak" : kind < 0.56 ? "birch" : kind < 0.68 ? "cow" : kind < 0.78 ? "sheep" : kind < 0.86 ? "pig" : kind < 0.94 ? "bush" : "rock";
         else type = kind < 0.42 ? "pine" : kind < 0.62 ? "oak" : kind < 0.74 ? "berryBush" : kind < 0.82 ? "pig" : kind < 0.91 ? "bush" : "rock";
         objects.push(this.makeObject(x, y, biome, type));
@@ -249,6 +249,7 @@ export class WorldGenerator {
 
     const fixed = [
       { x: -7, y: -7, type: "cabin", name: "Pinewood Shelter" },
+      { x: 2, y: -7, type: "trader", name: "Mira · Penjelajah" },
       { x: 7, y: 6, type: "campfire", name: "Starting Camp" }
     ];
     for (const poi of fixed) {
