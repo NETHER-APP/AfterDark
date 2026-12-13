@@ -38,6 +38,7 @@ let generator = new WorldGenerator();
 const removedObjects = new Set();
 const treeHits = new Map();
 const treeTargets = new Map();
+const gatheredObjects = new Set();
 let shelterLevel = 0;
 const chopHold = { active: false, elapsed: 0, target: null };
 const inventory = Inventory.starter();
@@ -81,6 +82,7 @@ function saveSnapshot() {
     inventory: inventory.toJSON(),
     removedObjects: [...removedObjects],
     treeHits: [...treeHits.entries()],
+    gatheredObjects: [...gatheredObjects],
     shelterLevel
   };
 }
@@ -121,6 +123,10 @@ async function restoreSavedGame() {
   removedObjects.clear();
   for (const id of Array.isArray(saved.removedObjects) ? saved.removedObjects.slice(0, 5000) : []) {
     if (typeof id === "string") removedObjects.add(id);
+  }
+  gatheredObjects.clear();
+  for (const id of Array.isArray(saved.gatheredObjects) ? saved.gatheredObjects.slice(0, 5000) : []) {
+    if (typeof id === "string") gatheredObjects.add(id);
   }
   treeHits.clear();
   for (const entry of Array.isArray(saved.treeHits) ? saved.treeHits.slice(0, 1000) : []) {
@@ -277,14 +283,19 @@ function triggerAction(action) {
   if (action === "chopStart") {
     const trader = findNearbyObject(["trader"], 54);
     if (trader) { npcDialog.open(); stopChopHold(); return; }
-    const plant = findNearbyObject(["berryBush", "mushroom"], 48);
+    const plant = findNearbyObject(["appleTree", "berryBush", "mushroom"], 58);
     if (plant) {
-      const itemId = plant.type === "mushroom" ? "mushroom" : "berries";
-      const amount = plant.type === "berryBush" ? 3 : 1;
+      if (gatheredObjects.has(plant.id)) {
+        showToast("Tanaman ini belum berbuah lagi.");
+        return;
+      }
+      const itemId = plant.type === "appleTree" ? "apple" : plant.type === "mushroom" ? "mushroom" : "berries";
+      const amount = plant.type === "appleTree" ? 3 : plant.type === "berryBush" ? 3 : 1;
       const added = inventory.add(itemId, amount).added;
       if (added > 0) {
-        removedObjects.add(plant.id);
-        showToast((plant.type === "mushroom" ? "Jamur hutan" : "Buah liar") + " dikumpulkan · +" + added);
+        gatheredObjects.add(plant.id);
+        if (plant.type !== "appleTree") removedObjects.add(plant.id);
+        showToast((plant.type === "appleTree" ? "Apel dipetik" : plant.type === "mushroom" ? "Jamur dikumpulkan" : "Buah liar dipetik") + " · +" + added);
         refreshInventory();
       } else showToast("Tas penuh. Kosongkan inventory dahulu.");
       return;
@@ -419,7 +430,7 @@ seedButton.addEventListener("click", () => {
   stopChopHold();
   renderer.generator = generator;
   renderer.chunkSurfaces.clear();
-  removedObjects.clear(); treeHits.clear(); treeTargets.clear();
+  removedObjects.clear(); gatheredObjects.clear(); treeHits.clear(); treeTargets.clear();
   camera.x = 0; camera.y = 0; camera.zoom = 1.45;
   seedButton.textContent = seed;
   statusText.textContent = "PINEWOOD CAMP";
@@ -473,7 +484,7 @@ function frame(now) {
   camera.y += (player.y - camera.y) * follow;
   renderer.render(camera, width, height, dpr, player);
   const nearbyTrader = findNearbyObject(["trader"], 54);
-  const nearbyPlant = findNearbyObject(["berryBush", "mushroom"], 48);
+  const nearbyPlant = findNearbyObject(["appleTree", "berryBush", "mushroom"], 58);
   const nearbyTree = findNearbyTree();
   if (!chopHold.active && chopLabel) chopLabel.textContent =
     nearbyTrader ? "TALK" : nearbyPlant ? "GATHER" : nearbyTree ? "HOLD" : "CHOP";
