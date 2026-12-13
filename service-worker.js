@@ -1,4 +1,4 @@
-const CACHE_NAME = "afterdark-web-v3";
+const CACHE_NAME = "afterdark-web-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,11 +6,14 @@ const APP_SHELL = [
   "./styles/main.css",
   "./src/main.js",
   "./src/player/Player.js",
+  "./src/inventory/Inventory.js",
+  "./src/save/SaveManager.js",
   "./src/world/WorldGenerator.js",
   "./src/render/WorldRenderer.js",
   "./src/input/CameraController.js",
   "./src/input/TouchControls.js",
   "./src/ui/FullscreenController.js",
+  "./src/ui/InventoryUI.js",
   "./assets/textures/world-atlas.svg"
 ];
 
