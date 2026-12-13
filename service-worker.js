@@ -1,4 +1,4 @@
-const CACHE_NAME = "afterdark-web-v9";
+const CACHE_NAME = "afterdark-web-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
