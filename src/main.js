@@ -40,6 +40,9 @@ const treeHits = new Map();
 const treeTargets = new Map();
 const gatheredObjects = new Set();
 let shelterLevel = 0;
+let shelterCondition = 72;
+let shelterExpansion = 0;
+let shelterFacilities = { storage: false, workbench: false, rainCollector: false };
 const chopHold = { active: false, elapsed: 0, target: null };
 const inventory = Inventory.starter();
 let player = new Player(generator);
@@ -83,7 +86,8 @@ function saveSnapshot() {
     removedObjects: [...removedObjects],
     treeHits: [...treeHits.entries()],
     gatheredObjects: [...gatheredObjects],
-    shelterLevel
+    shelterLevel,
+    shelterState: { level: shelterLevel, condition: shelterCondition, expansion: shelterExpansion, facilities: { ...shelterFacilities } }
   };
 }
 
@@ -111,8 +115,20 @@ async function restoreSavedGame() {
     player.generator = generator;
   }
   if (saved.inventory) inventory.restore(saved.inventory);
-  shelterLevel = Math.max(0, Math.min(3, Number(saved.shelterLevel) || 0));
+  const savedShelter = saved.shelterState || {};
+  shelterLevel = Math.max(0, Math.min(3, Number(savedShelter.level ?? saved.shelterLevel) || 0));
+  shelterCondition = Math.max(0, Math.min(100, Number(savedShelter.condition ?? 72)));
+  shelterExpansion = Math.max(0, Math.min(2, Number(savedShelter.expansion) || 0));
+  shelterFacilities = {
+    storage: Boolean(savedShelter.facilities?.storage),
+    workbench: Boolean(savedShelter.facilities?.workbench),
+    rainCollector: Boolean(savedShelter.facilities?.rainCollector)
+  };
   renderer.shelterLevel = shelterLevel;
+renderer.shelterCondition = shelterCondition;
+renderer.shelterExpansion = shelterExpansion;
+  renderer.shelterCondition = shelterCondition;
+  renderer.shelterExpansion = shelterExpansion;
   if (saved.player) {
     player.x = Number.isFinite(saved.player.x) ? saved.player.x : 0;
     player.y = Number.isFinite(saved.player.y) ? saved.player.y : 0;
@@ -312,13 +328,17 @@ function triggerAction(action) {
     if (player.action) return;
     if (player.energy < 8) { showToast("Stamina belum cukup."); return; }
     player.setFacing(tree.x - player.x, tree.y - player.y);
+    player.energy = Math.max(0, player.energy - 8);
+    if (!player.startChopSwing()) { showToast("Aksi menebang belum siap."); return; }
     chopHold.active = true;
     chopHold.elapsed = 0;
     chopHold.target = tree;
     chopButton.classList.add("is-holding");
     chopButton.style.setProperty("--hold-progress", "0");
     chopLabel.textContent = "HOLD 0%";
-    showToast("Tahan tombol 1,5 detik sampai lingkaran penuh.");
+    updateHud();
+    markDirty();
+    showToast("Ayunkan kapak terus dengan menahan tombol.");
     return;
   }
   if (action === "jump") {
@@ -376,7 +396,20 @@ function processEvents(events) {
 
 const inventoryUI = new InventoryUI(inventoryPanel, inventory, player, refreshInventory, showToast);
 const npcDialog = new NPCDialog(npcRoot, inventory, refreshInventory, showToast,
-  () => shelterLevel, (level) => { shelterLevel = level; renderer.shelterLevel = level; markDirty(); });
+  () => ({
+    level: shelterLevel, condition: shelterCondition, expansion: shelterExpansion,
+    facilities: { ...shelterFacilities }
+  }),
+  (next) => {
+    shelterLevel = next.level;
+    shelterCondition = next.condition;
+    shelterExpansion = next.expansion;
+    shelterFacilities = { ...next.facilities };
+    renderer.shelterLevel = shelterLevel;
+    renderer.shelterCondition = shelterCondition;
+    renderer.shelterExpansion = shelterExpansion;
+    markDirty();
+  });
 renderer = new WorldRenderer(canvas, generator, updateLocation, requestRender);
 renderer.removedObjects = removedObjects;
 renderer.shelterLevel = shelterLevel;
@@ -430,7 +463,9 @@ seedButton.addEventListener("click", () => {
   player.inventory = inventory;
   player.removedObjects = removedObjects;
   inventory.restore(Inventory.starter().toJSON());
-  shelterLevel = 0; renderer.shelterLevel = 0;
+  shelterLevel = 0; shelterCondition = 72; shelterExpansion = 0;
+  shelterFacilities = { storage: false, workbench: false, rainCollector: false };
+  renderer.shelterLevel = 0; renderer.shelterCondition = 72; renderer.shelterExpansion = 0;
   stopChopHold();
   renderer.generator = generator;
   renderer.chunkSurfaces.clear();
@@ -468,6 +503,7 @@ function frame(now) {
   if (chopHold.active) {
     chopHold.elapsed += dt;
     const progress = Math.min(1, chopHold.elapsed / 1.5);
+    if (!player.action) player.startChopSwing();
     chopButton.style.setProperty("--hold-progress", String(progress));
     if (chopLabel) chopLabel.textContent = "HOLD " + Math.round(progress * 100) + "%";
     if (Math.hypot(chopHold.target.x - player.x, chopHold.target.y - player.y) > 72) {
@@ -481,11 +517,7 @@ function frame(now) {
         showToast("Pohon tidak lagi terjangkau.");
       } else {
         treeTargets.set(target.id, target);
-        if (player.startAction("chop", target.id)) showToast("Menebang…");
-        else {
-          treeTargets.delete(target.id);
-          showToast("Aksi menebang tidak dapat dimulai. Coba lagi.");
-        }
+        processEvents([{ type: "chop", targetId: target.id }]);
       }
     }
   }
