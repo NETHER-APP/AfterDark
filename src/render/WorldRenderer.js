@@ -126,6 +126,12 @@ export class WorldRenderer {
       c.fillStyle = "#8ca35b";
       c.fillRect(x - 8, y - 26, 5, 3);
       c.fillRect(x + 2, y - 30, 5, 3);
+      if (apple) {
+        c.fillStyle = "#c65c43";
+        c.fillRect(x - 8, y - 22, 3, 3); c.fillRect(x + 5, y - 17, 3, 3);
+        c.fillRect(x - 1, y - 29, 3, 3);
+        c.fillStyle = "#e3a45d"; c.fillRect(x - 7, y - 22, 1, 1);
+      }
       if (willow) {
         c.fillStyle = "#476443";
         c.fillRect(x - 17, y - 7, 2, 12);
@@ -139,7 +145,32 @@ export class WorldRenderer {
     const v = this.generator.random(o.tx, o.ty, 402);
     if (["pine", "oak", "appleTree", "birch", "willow", "deadTree"].includes(o.type)) {
       this.drawTree(o);
-    } else if (o.type === "bush") {
+    } else if (o.type === "trader") {
+      this.shadow(x, y, 16);
+      c.fillStyle = "#4a3428"; c.fillRect(x - 6, y - 2, 12, 11);
+      c.fillStyle = "#3c6b61"; c.fillRect(x - 7, y - 13, 14, 13);
+      c.fillStyle = "#d6a878"; c.fillRect(x - 5, y - 22, 10, 10);
+      c.fillStyle = "#5a392b"; c.fillRect(x - 6, y - 24, 12, 5);
+      c.fillStyle = "#2d2925"; c.fillRect(x - 3, y - 15, 2, 2); c.fillRect(x + 3, y - 15, 2, 2);
+      c.fillStyle = "#e7cf9d"; c.fillRect(x - 3, y - 10, 6, 2);
+      c.fillStyle = "#d7bd78"; c.fillRect(x + 8, y - 8, 3, 12);
+    } else if (["pig", "cow", "sheep"].includes(o.type)) {
+      this.shadow(x, y, 19);
+      if (o.type === "cow") {
+        c.fillStyle = "#e8e0c9"; c.fillRect(x - 9, y - 7, 18, 11);
+        c.fillStyle = "#453d35"; c.fillRect(x - 5, y - 7, 5, 5); c.fillRect(x + 3, y - 2, 5, 4);
+        c.fillStyle = "#d7c6a6"; c.fillRect(x + 6, y - 10, 7, 8);
+      } else if (o.type === "sheep") {
+        c.fillStyle = "#eee7d4"; c.fillRect(x - 9, y - 7, 18, 10);
+        c.fillRect(x - 7, y - 10, 5, 5); c.fillRect(x - 1, y - 11, 6, 5);
+        c.fillStyle = "#6c5142"; c.fillRect(x + 6, y - 7, 6, 8);
+      } else {
+        c.fillStyle = "#b87561"; c.fillRect(x - 9, y - 6, 17, 9);
+        c.fillStyle = "#d58f79"; c.fillRect(x + 5, y - 9, 7, 7);
+        c.fillStyle = "#7c4d43"; c.fillRect(x + 8, y - 11, 3, 3);
+      }
+      c.fillStyle = "#4b3d32"; c.fillRect(x - 6, y + 2, 2, 5); c.fillRect(x + 4, y + 2, 2, 5);
+    } else if (o.type === "bush" || o.type === "berryBush") {
       this.shadow(x, y, 21);
       c.fillStyle = "#263f2d"; c.fillRect(x - 9, y - 3, 18, 8);
       c.fillStyle = "#34583a"; c.fillRect(x - 6, y - 8, 12, 8);
@@ -182,6 +213,18 @@ export class WorldRenderer {
       for (let row = 0; row < 4; row++) c.fillRect(x - 13, y - 3 + row * 3, 26, 1);
       c.fillStyle = "#3c2d26"; c.fillRect(x - 4, y - 1, 8, 12);
       c.fillStyle = "#78928a"; c.fillRect(x + 7, y - 3, 5, 5);
+      if (o.type === "cabin" && (this.shelterLevel || 0) > 0) {
+        c.fillStyle = "#b18a55"; c.fillRect(x - 22, y - 18, 44, 4);
+        c.fillStyle = "#d0b47a"; c.fillRect(x - 19, y - 21, 38, 3);
+        if (this.shelterLevel >= 2) {
+          c.fillStyle = "#6c8a70"; c.fillRect(x - 22, y + 10, 44, 4);
+          c.fillStyle = "#9eb27b"; c.fillRect(x - 18, y + 14, 36, 2);
+        }
+        if (this.shelterLevel >= 3) {
+          c.fillStyle = "#c3a56a"; c.fillRect(x - 24, y - 24, 48, 3);
+          c.fillStyle = "#4c684e"; c.fillRect(x - 24, y + 16, 4, 6); c.fillRect(x + 20, y + 16, 4, 6);
+        }
+      }
     } else if (o.type === "campfire") {
       this.shadow(x, y, 21);
       c.fillStyle = "#6f5239"; c.fillRect(x - 7, y - 2, 14, 4);
