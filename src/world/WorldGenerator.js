@@ -233,10 +233,10 @@ export class WorldGenerator {
       if (roll < density) {
         const kind = this.random(gx, gy, 202);
         let type;
-        if (biome === "highland") type = kind < 0.46 ? "rock" : kind < 0.78 ? "pine" : "deadTree";
+        if (biome === "highland") type = kind < 0.42 ? "rock" : kind < 0.72 ? "pine" : kind < 0.86 ? "sheep" : "deadTree";
         else if (biome === "wetland") type = kind < 0.30 ? "bush" : kind < 0.48 ? "stump" : kind < 0.76 ? "willow" : "deadTree";
-        else if (biome === "meadow") type = kind < 0.42 ? "oak" : kind < 0.63 ? "birch" : kind < 0.78 ? "bush" : kind < 0.90 ? "rock" : "stump";
-        else type = kind < 0.48 ? "pine" : kind < 0.72 ? "oak" : kind < 0.84 ? "bush" : kind < 0.93 ? "rock" : "stump";
+        else if (biome === "meadow") type = kind < 0.28 ? "appleTree" : kind < 0.42 ? "oak" : kind < 0.56 ? "birch" : kind < 0.68 ? "cow" : kind < 0.78 ? "sheep" : kind < 0.86 ? "pig" : kind < 0.94 ? "bush" : "rock";
+        else type = kind < 0.42 ? "pine" : kind < 0.62 ? "oak" : kind < 0.74 ? "berryBush" : kind < 0.82 ? "pig" : kind < 0.91 ? "bush" : "rock";
         objects.push(this.makeObject(x, y, biome, type));
       } else if (roll < density + 0.075) {
         const detail = this.random(gx, gy, 203);
