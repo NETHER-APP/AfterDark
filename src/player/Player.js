@@ -1,4 +1,4 @@
-import { TILE_SIZE } from "../world/WorldGenerator.js";
+import { TILE_SIZE, CHUNK_SIZE, CHUNK_PIXELS } from "../world/WorldGenerator.js";
 
 const SOLID_OBJECTS = new Set(["pine","oak","birch","willow","deadTree","rock","cabin","abandonedCabin","ruins","cave"]);
 
@@ -26,33 +26,49 @@ export class Player {
   }
 
   canStandAt(x, y) {
-    const offsets = [[-5, -3], [5, -3], [-5, 4], [5, 4]];
-    for (const [ox, oy] of offsets) {
+    const touchedChunks = new Map();
+    const tileOffsets = [[-5, -3], [5, -3], [-5, 4], [5, 4]];
+    for (const [ox, oy] of tileOffsets) {
       const tx = Math.floor((x + ox) / TILE_SIZE);
       const ty = Math.floor((y + oy) / TILE_SIZE);
-      if (this.generator.terrainAt(tx, ty) === "water") return false;
+      const cx = Math.floor(tx / CHUNK_SIZE);
+      const cy = Math.floor(ty / CHUNK_SIZE);
+      const key = cx + "," + cy;
+      let chunk = touchedChunks.get(key);
+      if (!chunk) {
+        chunk = this.generator.getChunk(cx, cy);
+        touchedChunks.set(key, chunk);
+      }
+      const localX = ((tx % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+      const localY = ((ty % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
+      if (chunk.tiles[localY * CHUNK_SIZE + localX] === 5) return false;
     }
 
-    const tx = Math.floor(x / TILE_SIZE);
-    const ty = Math.floor(y / TILE_SIZE);
-    const cx = Math.floor(tx / 64);
-    const cy = Math.floor(ty / 64);
-    for (let cyi = cy - 1; cyi <= cy + 1; cyi++) {
-      for (let cxi = cx - 1; cxi <= cx + 1; cxi++) {
-        const chunk = this.generator.getChunk(cxi, cyi);
-        for (const object of chunk.objects) {
-          if (!SOLID_OBJECTS.has(object.type)) continue;
-          const radius = object.type === "cabin" || object.type === "abandonedCabin" ? 19 :
-            object.type === "ruins" || object.type === "cave" ? 15 : 10;
-          const dx = x - object.x;
-          const dy = y - (object.y + 2);
-          if (dx * dx + dy * dy < radius * radius) return false;
-        }
+    const cx = Math.floor(x / CHUNK_PIXELS);
+    const cy = Math.floor(y / CHUNK_PIXELS);
+    const localX = x - cx * CHUNK_PIXELS;
+    const localY = y - cy * CHUNK_PIXELS;
+    const chunkXs = [cx], chunkYs = [cy];
+    if (localX < 42) chunkXs.push(cx - 1);
+    if (CHUNK_PIXELS - localX < 42) chunkXs.push(cx + 1);
+    if (localY < 42) chunkYs.push(cy - 1);
+    if (CHUNK_PIXELS - localY < 42) chunkYs.push(cy + 1);
+
+    for (const chunkY of chunkYs) for (const chunkX of chunkXs) {
+      const key = chunkX + "," + chunkY;
+      let chunk = touchedChunks.get(key);
+      if (!chunk) chunk = this.generator.getChunk(chunkX, chunkY);
+      for (const object of chunk.objects) {
+        if (!SOLID_OBJECTS.has(object.type)) continue;
+        const radius = object.type === "cabin" || object.type === "abandonedCabin" ? 19 :
+          object.type === "ruins" || object.type === "cave" ? 15 : 10;
+        const dx = x - object.x;
+        const dy = y - (object.y + 2);
+        if (dx * dx + dy * dy < radius * radius) return false;
       }
     }
     return true;
   }
-
   update(dt, moveX, moveY) {
     const events = [];
     this.animationTime += dt;
@@ -73,7 +89,7 @@ export class Player {
     const speed = 88;
     const dx = moveX * speed * dt;
     const dy = moveY * speed * dt;
-    if (Math.abs(moveX) + Math.abs(moveY) > 0.04) {
+    if (!this.action && Math.abs(moveX) + Math.abs(moveY) > 0.04) {
       this.setFacing(moveX, moveY);
       if (this.canStandAt(this.x + dx, this.y)) this.x += dx;
       if (this.canStandAt(this.x, this.y + dy)) this.y += dy;
