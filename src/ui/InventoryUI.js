@@ -21,6 +21,12 @@ export class InventoryUI {
         this.render();
       });
     });
+    this.root.querySelector("[data-upgrade-bag]").addEventListener("click", () => {
+      const result = this.inventory.upgradeBag();
+      this.onToast(result.message);
+      if (result.ok) this.onChange();
+      this.render();
+    });
     this.root.querySelector("[data-sort-inventory]").addEventListener("click", () => {
       this.inventory.sort();
       this.render();
@@ -144,6 +150,11 @@ export class InventoryUI {
 
     this.root.querySelector("[data-inventory-weight]").textContent =
       this.inventory.weight.toFixed(1) + " / " + this.inventory.maxWeight + " KG";
+    this.root.querySelector("[data-inventory-slots]").textContent =
+      this.inventory.items.filter(Boolean).length + " / " + this.inventory.capacity + " SLOTS";
+    const upgrade = this.root.querySelector("[data-upgrade-bag]");
+    upgrade.disabled = this.inventory.capacity >= 48 || this.inventory.currency < 100;
+    upgrade.textContent = this.inventory.capacity >= 48 ? "MAX BAG" : "UPGRADE BAG · 100 ◈";
     this.root.querySelector("[data-inventory-currency]").textContent = String(this.inventory.currency);
     this.root.querySelector("[data-tab-items-panel]").hidden = this.tab !== "items";
     this.root.querySelector("[data-tab-craft-panel]").hidden = this.tab !== "craft";
