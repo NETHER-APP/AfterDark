@@ -63,7 +63,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v13/,
+assert.match(read("service-worker.js"), /afterdark-web-v14/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -164,6 +164,9 @@ const generatorSource = read("src/world/WorldGenerator.js");
 assert.ok(["appleTree", "berryBush", "sheep", "cow", "pig", "trader"].every((type) => generatorSource.includes(type)),
   "Biome food plants, trader and habitat-specific wildlife are missing.");
 assert.match(read("src/main.js"), /chopHold\.elapsed \/ 1\.5/, "Chopping must require a 1.5-second hold.");
+assert.match(read("src/main.js"), /classList\.add\("is-holding"\)/, "Chop button must visibly enter hold state.");
+assert.match(read("src/main.js"), /Math\.round\(progress \* 100\)/, "Chop button must show live hold progress.");
+assert.match(read("styles/main.css"), /conic-gradient\(from -90deg/, "Chop button must render a circular radial progress ring.");
 assert.match(read("src/input/TouchControls.js"), /action === "chop" \? "chopStart" : action/,
   "Touch action button must invoke the contextual interaction handler.");
 assert.match(read("src/input/TouchControls.js"), /pointerup/, "Chop button must end its hold interaction on release.");
