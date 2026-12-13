@@ -22,7 +22,7 @@ const required = [
   'function positiveMod(',
   'function regionFor(',
   'function getChunk(',
-  'function reservedPoiArea(',
+  'function reservedPoiArea(',\n  'function streamInfo(',\n  'function environmentAt(',\n  'function segmentDistance(',\n  'const env=environmentAt(x,y)',\n  "if(!['grass','mud'].includes(ground))continue;",
   'AFTERDARK-PINEWOOD-001'
 ];
 
@@ -56,4 +56,4 @@ for (const relativePath of ['README.md', 'docs/WORLD_GENERATION.md', 'assets/ASS
 }
 
 console.log('AFTERDARK world preview validation passed.');
-console.log('Validated: inline script syntax, world constants, deterministic generation hooks, POI reservation, coordinate mapping, and documentation.');
+console.log('Validated: inline script syntax, world constants, deterministic terrain fields, stream continuity hooks, biome-aware vegetation constraints, POI reservation, coordinate mapping, and documentation.');
