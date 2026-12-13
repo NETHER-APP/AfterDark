@@ -131,17 +131,15 @@
       </div>
     </section>
 
-    <section id="npcDialog" class="npc-overlay" hidden aria-label="Dialog pedagang">
-      <div class="npc-window" role="dialog" aria-modal="true" aria-labelledby="npcTitle">
-        <header class="npc-header">
-          <div class="npc-avatar">M</div>
-          <div><small>PINEWOOD TRADER</small><h2 id="npcTitle">MIRA · PENJELAJAH</h2></div>
-          <span class="npc-coins">◈ <b data-npc-coins>120</b></span>
-          <button data-npc-close type="button" aria-label="Tutup dialog">×</button>
-        </header>
-        <p class="npc-dialogue" data-npc-line></p>
-        <div class="npc-content" data-npc-content></div>
-      </div>
+    <section id="npcDialog" class="npc-bubble" hidden aria-label="Percakapan dengan Mira">
+      <header class="npc-bubble-header">
+        <div class="npc-avatar">M</div>
+        <div class="npc-speaker"><small>PINEWOOD CAMP</small><strong id="npcTitle">MIRA · PENJELAJAH</strong></div>
+        <button data-npc-close type="button" aria-label="Akhiri percakapan">×</button>
+      </header>
+      <p class="npc-dialogue" data-npc-line></p>
+      <div class="npc-content" data-npc-content></div>
+      <footer class="npc-bubble-footer"><span>◈ <b data-npc-coins>120</b></span><small>PILIH BALASAN</small></footer>
     </section>
     <div id="toast" role="status" aria-live="polite"></div>
     <section id="rotateOverlay" aria-live="polite">
