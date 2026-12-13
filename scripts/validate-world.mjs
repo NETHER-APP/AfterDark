@@ -62,7 +62,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v9/,
+assert.match(read("service-worker.js"), /afterdark-web-v10/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -89,6 +89,12 @@ assert.match(html, /id="energyCount"/, "Stamina value must be visible in the cha
 assert.match(css, /health-critical/, "Low-health HUD state is missing.");
 assert.match(read("src/player/Player.js"), /this.action.impactAt/, "Action animation timing must use player action timing.");
 assert.match(html, /class="action-glyph"/, "Action buttons need function-specific SVG icons.");
+assert.match(css, /\.action-button svg path[\s\S]*fill:\s*none;\s*stroke:\s*currentColor/,
+  "Inline action SVGs must use visible stroked paths, not default black fills.");
+assert.match(rendererSource, /c\.scale\(mirror, 1\);\s*c\.rotate\(toolFacingRotation\)/,
+  "Held tool rendering must cancel the character mirror before directional rotation.");
+assert.match(rendererSource, /strikeSnap > 0\.12/,
+  "Swing trail must follow the actual strike phase.");
 
 assert.equal(TILE_SIZE, 16);
 assert.equal(CHUNK_SIZE, 64);
