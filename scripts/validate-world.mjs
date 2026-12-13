@@ -130,12 +130,20 @@ for (const chunk of [a00, a10, aNeg]) {
   for (const object of chunk.objects) {
     assert.equal(Math.floor(object.tx / CHUNK_SIZE), chunk.cx, "Object assigned to wrong chunk X.");
     assert.equal(Math.floor(object.ty / CHUNK_SIZE), chunk.cy, "Object assigned to wrong chunk Y.");
-    if (["pine", "oak", "birch", "willow", "deadTree", "bush", "rock",
+    if (["pine", "oak", "birch", "willow", "deadTree", "bush",
       "flower", "grassTuft", "fern", "stump", "mushroom", "fallenLog"].includes(object.type)) {
       const ground = worldA.terrainAt(object.tx, object.ty);
       assert.ok(ground === "grass" || ground === "mud",
         "Natural object placed on invalid ground: " + object.type + " / " + ground);
     }
+    if (["rock", "ironVein", "coalDeposit", "goldVein"].includes(object.type)) {
+      assert.equal(object.biome, "highland", "Rock and mineral deposits must stay in highland.");
+      assert.equal(worldA.terrainAt(object.tx, object.ty), "stone",
+        "Rock and mineral deposits must spawn on stone terrain.");
+    }
+    if (object.type === "cow") assert.equal(object.biome, "meadow", "Cows belong in meadows.");
+    if (object.type === "sheep") assert.ok(["meadow", "highland"].includes(object.biome), "Sheep habitat is invalid.");
+    if (object.type === "pig") assert.ok(["pine", "meadow"].includes(object.biome), "Pig habitat is invalid.");
   }
 }
 
