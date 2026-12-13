@@ -198,7 +198,7 @@ assert.match(read("styles/main.css"), /conic-gradient\(from -90deg/, "Chop butto
 assert.match(read("src/input/TouchControls.js"), /action === "chop" \? "chopStart" : action/,
   "Touch action button must invoke the contextual interaction handler.");
 assert.match(read("src/input/TouchControls.js"), /pointerup/, "Chop button must end its hold interaction on release.");
-assert.match(read("src/main.js"), /gatheredObjects\.add\(plant\.id\)/,
+assert.match(read("src/main.js"), /gatheredObjects\\.add\\(target\\.id\\)/,
   "Fruit and plant gathering must be a separate interaction.");
 assert.match(read("src/main.js"), /npcDialog\.open\(\)/,
   "Trader interaction must open the dialogue bubble.");
