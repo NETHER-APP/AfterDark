@@ -14,10 +14,9 @@ if (scriptStart < 0 || scriptEnd < 0) {
 new Function(html.slice(scriptStart + 8, scriptEnd));
 
 const required = [
-  'const TILE=16',
-  'const CHUNK=64',
-  'const REGION=112',
-  'const LAKE_CELL=128',
+  'const TILE=16, CHUNK=64',
+  'REGION=112',
+  'LAKE_CELL=128',
   'function hash2(',
   'function floorDiv(',
   'function positiveMod(',
