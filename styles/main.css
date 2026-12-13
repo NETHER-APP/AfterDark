@@ -315,3 +315,15 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .inventory-overlay, .inventory-window, .quick-slot { transition: none !important; }
 }
+
+.inventory-footer button {
+  min-height: 26px; padding: 0 9px; border: 1px solid rgba(193,220,145,.18);
+  border-radius: 7px; background: rgba(75,100,55,.2); color: #c7d7b7;
+  font: 7px ui-monospace, monospace; letter-spacing: .04em; cursor: pointer;
+}
+.inventory-footer button:disabled { opacity: .35; cursor: default; }
+.quick-slot:active { transform: scale(.95); }
+@media (max-width: 650px) and (orientation: landscape) {
+  .inventory-footer { gap: 6px; font-size: 6px; }
+  .inventory-footer button { font-size: 6px; padding: 0 5px; }
+}
