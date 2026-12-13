@@ -20,13 +20,13 @@ export class FullscreenController {
   }
 
   isLandscape() {
-    return window.matchMedia?.("(orientation: landscape)").matches ||
+    return window.matchMedia?.("(orientation: landscape)")?.matches ||
       (window.innerWidth > window.innerHeight);
   }
 
   isInstalledFullscreen() {
-    return window.matchMedia?.("(display-mode: fullscreen)").matches ||
-      window.matchMedia?.("(display-mode: standalone)").matches ||
+    return window.matchMedia?.("(display-mode: fullscreen)")?.matches ||
+      window.matchMedia?.("(display-mode: standalone)")?.matches ||
       navigator.standalone === true;
   }
 
