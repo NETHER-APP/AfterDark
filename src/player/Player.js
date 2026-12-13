@@ -59,7 +59,7 @@ export class Player {
       let chunk = touchedChunks.get(key);
       if (!chunk) chunk = this.generator.getChunk(chunkX, chunkY);
       for (const object of chunk.objects) {
-        if (!SOLID_OBJECTS.has(object.type)) continue;
+        if (!SOLID_OBJECTS.has(object.type) || (this.removedObjects && this.removedObjects.has(object.id))) continue;
         const radius = object.type === "cabin" || object.type === "abandonedCabin" ? 19 :
           object.type === "ruins" || object.type === "cave" ? 15 : 10;
         const dx = x - object.x;
