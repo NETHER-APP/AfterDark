@@ -63,7 +63,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v12/,
+assert.match(read("service-worker.js"), /afterdark-web-v13/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -164,6 +164,13 @@ const generatorSource = read("src/world/WorldGenerator.js");
 assert.ok(["appleTree", "berryBush", "sheep", "cow", "pig", "trader"].every((type) => generatorSource.includes(type)),
   "Biome food plants, trader and habitat-specific wildlife are missing.");
 assert.match(read("src/main.js"), /chopHold\.elapsed \/ 1\.5/, "Chopping must require a 1.5-second hold.");
+assert.match(read("src/input/TouchControls.js"), /action === "chop" \? "chopStart" : action/,
+  "Touch action button must invoke the contextual interaction handler.");
+assert.match(read("src/input/TouchControls.js"), /pointerup/, "Chop button must end its hold interaction on release.");
+assert.match(read("src/main.js"), /gatheredObjects\.add\(plant\.id\)/,
+  "Fruit and plant gathering must be a separate interaction.");
+assert.match(read("src/main.js"), /npcDialog\.open\(\)/,
+  "Trader interaction must open the dialogue panel.");
 assert.match(read("src/player/Player.js"), /Stamina is restored by eating/, "Stamina must be food-driven.");
 const bagUpgrade = Inventory.starter();
 bagUpgrade.currency = 100;
