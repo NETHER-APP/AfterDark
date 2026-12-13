@@ -38,7 +38,10 @@ function requestRender() {
 }
 
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const reportedDpr = window.devicePixelRatio || 1;
+  const lowEndDevice = (navigator.hardwareConcurrency || 4) <= 4 ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  dpr = Math.min(reportedDpr, lowEndDevice ? 1.15 : 1.5);
   const viewport = window.visualViewport;
   width = Math.round(viewport?.width || document.documentElement.clientWidth || innerWidth);
   height = Math.round(viewport?.height || document.documentElement.clientHeight || innerHeight);
