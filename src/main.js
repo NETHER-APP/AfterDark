@@ -125,8 +125,6 @@ async function restoreSavedGame() {
     rainCollector: Boolean(savedShelter.facilities?.rainCollector)
   };
   renderer.shelterLevel = shelterLevel;
-renderer.shelterCondition = shelterCondition;
-renderer.shelterExpansion = shelterExpansion;
   renderer.shelterCondition = shelterCondition;
   renderer.shelterExpansion = shelterExpansion;
   if (saved.player) {
@@ -413,6 +411,8 @@ const npcDialog = new NPCDialog(npcRoot, inventory, refreshInventory, showToast,
 renderer = new WorldRenderer(canvas, generator, updateLocation, requestRender);
 renderer.removedObjects = removedObjects;
 renderer.shelterLevel = shelterLevel;
+renderer.shelterCondition = shelterCondition;
+renderer.shelterExpansion = shelterExpansion;
 const cameraControls = new CameraController(canvas, camera, requestRender, { allowPan: false });
 const touchControls = new TouchControls({
   joystick: $("joystick"),
@@ -561,7 +561,7 @@ window.addEventListener("pagehide", () => { markDirty(); saveNow(); });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js?v=13", {
+    navigator.serviceWorker.register("./service-worker.js?v=15", {
       updateViaCache: "none"
     }).then((registration) => registration.update()).catch((error) => {
       console.warn("Service worker gagal diperbarui:", error);
