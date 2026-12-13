@@ -31,7 +31,7 @@
           <span class="location-dot"></span>
           <div><strong id="biomeLabel">PINEWOOD</strong><small id="coordLabel">0 · 0</small></div>
         </div>
-        <button id="inventoryButton" class="icon-button inventory-open" type="button" aria-label="Buka inventory" title="Inventory">▦</button>
+        <button id="inventoryButton" class="icon-button inventory-open" type="button" aria-label="Buka inventory" title="Inventory"><span aria-hidden="true">▦</span><small>BAG</small></button>
         <button id="menuToggle" class="icon-button" type="button" aria-label="Buka menu" title="Menu">☰</button>
         <nav id="menuPanel" class="menu-panel" aria-label="Menu dunia" hidden>
           <button id="seedButton" type="button">WORLD SEED</button>
@@ -81,7 +81,7 @@
       <div class="inventory-window" role="dialog" aria-modal="true" aria-labelledby="inventoryTitle">
         <header class="inventory-header">
           <div><small>PLAYER STORAGE</small><h2 id="inventoryTitle">INVENTORY</h2></div>
-          <div class="inventory-header-right"><span class="currency-pill">◈ <b data-inventory-currency>20</b></span><button data-close-inventory type="button" aria-label="Tutup inventory">×</button></div>
+          <div class="inventory-header-right"><span class="currency-pill">◈ <b data-inventory-currency>120</b></span><button data-close-inventory type="button" aria-label="Tutup inventory">×</button></div>
         </header>
         <nav class="inventory-tabs" aria-label="Inventory tabs">
           <button data-inventory-tab="items" class="active" type="button">ITEMS</button>
