@@ -117,7 +117,7 @@ export class InventoryUI {
       details.append(title, summary, meta);
       this.root.querySelector("[data-item-use]").disabled = !def.effect;
       this.root.querySelector("[data-item-equip]").disabled = !def.equipSlot;
-      this.root.querySelector("[data-item-quick]").disabled = def.category === "material" || def.category === "key";
+      this.root.querySelector("[data-item-quick]").disabled = !def.effect;
       this.root.querySelector("[data-item-drop]").disabled = false;
     } else {
       const title = document.createElement("h3"); title.textContent = "Pilih item";
