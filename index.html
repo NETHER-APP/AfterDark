@@ -10,38 +10,64 @@
   <meta name="description" content="AFTERDARK — procedural top-down survival world.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles/main.css">
-  <title>AFTERDARK — World Preview</title>
+  <title>AFTERDARK — Survival Preview</title>
 </head>
 <body>
-  <main id="gameShell" aria-label="AFTERDARK world preview">
-    <canvas id="world" aria-label="Dunia prosedural AFTERDARK"></canvas>
+  <main id="gameShell" aria-label="AFTERDARK survival preview">
+    <canvas id="world" aria-label="Dunia survival AFTERDARK"></canvas>
+
     <header class="hud">
-      <div class="brand">
-        <strong>AFTERDARK</strong>
-        <small>PROCEDURAL WORLD // WEB PRE-ALPHA</small>
+      <div class="hud-left">
+        <div class="brand-mark" aria-hidden="true">A</div>
+        <section class="survival-panel" aria-label="Status karakter">
+          <div class="panel-heading"><strong>AFTERDARK</strong><span>DAY 01</span></div>
+          <div class="meter-row"><span>HP</span><div class="meter health"><i id="healthBar"></i></div><b>100</b></div>
+          <div class="meter-row"><span>STAMINA</span><div class="meter stamina"><i id="energyBar"></i></div></div>
+        </section>
       </div>
-      <output class="readout" id="readout" aria-live="polite">
-        WORLD <span>0, 0</span><br>
-        CHUNK <span>0, 0</span><br>
-        BIOME <span>PINEWOOD</span>
-      </output>
+
+      <div class="hud-right">
+        <div class="location-chip">
+          <span class="location-dot"></span>
+          <div><strong id="biomeLabel">PINEWOOD</strong><small id="coordLabel">0 · 0</small></div>
+        </div>
+        <button id="menuToggle" class="icon-button" type="button" aria-label="Buka menu" title="Menu">☰</button>
+        <nav id="menuPanel" class="menu-panel" aria-label="Menu dunia" hidden>
+          <button id="seedButton" type="button">WORLD SEED</button>
+          <button id="homeButton" type="button">CENTER CAMERA</button>
+          <div class="menu-zoom">
+            <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+            <span>ZOOM</span>
+            <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+          </div>
+          <button id="fullScreenButton" type="button">FULLSCREEN</button>
+        </nav>
+      </div>
     </header>
-    <aside class="legend" aria-label="Legenda biome">
-      <span><i class="dot dot-pine"></i>Forest</span>
-      <span><i class="dot dot-meadow"></i>Meadow</span>
-      <span><i class="dot dot-wetland"></i>Wetland</span>
-      <span><i class="dot dot-highland"></i>Highland</span>
-    </aside>
-    <footer class="bottom">
-      <p class="hint">Geser untuk menjelajah · Cubit untuk zoom<br>Seed sama = dunia yang sama</p>
-      <nav class="tools" aria-label="Kontrol dunia">
-        <button id="seedButton" type="button" title="Ganti world seed">SEED 001</button>
-        <button id="homeButton" type="button" aria-label="Kembali ke kamp awal" title="Kamp awal">⌂</button>
-        <button id="zoomOut" type="button" aria-label="Perkecil">−</button>
-        <button id="zoomIn" type="button" aria-label="Perbesar">+</button>
-        <button id="fullScreenButton" type="button" aria-label="Layar penuh landscape" title="Layar penuh">⛶</button>
-      </nav>
-    </footer>
+
+    <div class="objective-strip" aria-live="polite">
+      <span class="objective-mark">✦</span>
+      <span id="statusText">PINEWOOD CAMP</span>
+      <span class="resource-chip">WOOD <b id="woodCount">0</b></span>
+    </div>
+
+    <div id="joystick" class="joystick" role="group" aria-label="Kontrol gerak">
+      <div class="joystick-ring"><div id="joystickKnob" class="joystick-knob"></div></div>
+      <span class="control-caption">MOVE</span>
+    </div>
+
+    <div class="action-cluster" role="group" aria-label="Aksi karakter">
+      <button id="jumpButton" class="action-button jump-action" type="button" aria-label="Lompat">
+        <span class="action-glyph">↑</span><small>JUMP</small>
+      </button>
+      <button id="attackButton" class="action-button attack-action" type="button" aria-label="Serang">
+        <span class="action-glyph">✦</span><small>ATTACK</small>
+      </button>
+      <button id="chopButton" class="action-button chop-action" type="button" aria-label="Tebang pohon">
+        <span class="action-glyph">⌁</span><small>CHOP</small>
+      </button>
+    </div>
+
     <div id="toast" role="status" aria-live="polite"></div>
     <section id="rotateOverlay" aria-live="polite">
       <div class="rotate-card">
