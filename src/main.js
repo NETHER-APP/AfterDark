@@ -391,8 +391,10 @@ window.addEventListener("pagehide", () => { markDirty(); saveNow(); });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
-      console.warn("Service worker gagal didaftarkan:", error);
+    navigator.serviceWorker.register("./service-worker.js?v=5", {
+      updateViaCache: "none"
+    }).then((registration) => registration.update()).catch((error) => {
+      console.warn("Service worker gagal diperbarui:", error);
     });
   }, { once: true });
 }
