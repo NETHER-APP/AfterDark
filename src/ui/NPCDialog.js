@@ -1,7 +1,7 @@
 import { ITEMS } from "../inventory/Inventory.js";
 
 const TRADE_VALUES = {
-  wood: 2, berries: 3, apple: 4, raw_meat: 6, cooked_meat: 8,
+  wood: 2, berries: 3, mushroom: 3, apple: 4, raw_meat: 6, cooked_meat: 8,
   wool: 7, hide: 5, milk: 4, fiber: 2, stone: 2,
   mushroom: 3, cooked_fish: 8
 };
