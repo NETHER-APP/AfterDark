@@ -402,3 +402,67 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .jump-action .action-glyph { color:#d5e8b6; }
 .attack-action .action-glyph { color:#e5c2a2; }
 .chop-action .action-glyph { color:#e0d5a9; }
+
+.currency-chip {
+  min-height: 34px; display:flex; align-items:center; gap:5px;
+  padding:0 9px; border:1px solid rgba(215,195,132,.25);
+  background:rgba(24,27,18,.88); color:#e6d28e; border-radius:8px;
+  font:10px ui-monospace,monospace;
+}
+.currency-chip b { color:#fff0bd; }
+.npc-overlay {
+  position:absolute; z-index:9; inset:0; display:grid; place-items:center;
+  padding:12px; background:rgba(4,9,6,.76);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+}
+.npc-overlay[hidden] { display:none; }
+.npc-window {
+  width:min(520px,94vw); max-height:min(88dvh,560px); overflow:auto;
+  border:2px solid #786449; background:#1b241b; color:#edf1e4;
+  box-shadow:0 16px 48px rgba(0,0,0,.48);
+}
+.npc-header {
+  display:flex; align-items:center; gap:10px; padding:12px;
+  background:#29372a; border-bottom:1px solid #59654b;
+}
+.npc-avatar {
+  width:42px;height:42px;display:grid;place-items:center;
+  background:#476d5c;border:2px solid #9aa77b;color:#f2dfae;
+  font:bold 20px Georgia,serif;
+}
+.npc-header small { color:#b7c49e;font:8px ui-monospace,monospace;letter-spacing:.12em; }
+.npc-header h2 { margin:3px 0 0;font-size:13px;letter-spacing:.08em; }
+.npc-coins { margin-left:auto;color:#e6d28e;font:10px ui-monospace,monospace;white-space:nowrap; }
+.npc-header [data-npc-close] {
+  width:34px;height:34px;border:1px solid #68735d;background:#182219;color:#fff;font-size:22px;
+}
+.npc-dialogue {
+  margin:12px;padding:12px;border-left:3px solid #b4c17e;
+  background:#263127;color:#e4e8d9;font-size:12px;line-height:1.55;
+}
+.npc-content { padding:0 12px 14px;display:grid;gap:8px; }
+.npc-content > button,.npc-content article button {
+  min-height:42px;padding:8px 10px;text-align:left;
+  border:1px solid #596b50;background:#303f30;color:#f0f1e6;
+}
+.npc-content > button strong,.npc-content > button small { display:block; }
+.npc-content > button small { margin-top:3px;color:#b5c2a7;font-size:10px; }
+.npc-content h3 { margin:4px 0;color:#d6dfc7;font-size:10px;letter-spacing:.1em; }
+.npc-trade-row {
+  display:flex;align-items:center;gap:6px;padding:7px;
+  border-bottom:1px solid #3d4b3b;font-size:11px;
+}
+.npc-trade-row span { flex:1; }
+.npc-trade-row button { min-height:36px;padding:0 8px;border:1px solid #687b55;background:#3c5339;color:#f1e3ac;font-size:9px; }
+.npc-upgrade-card { padding:12px;border:1px solid #596b50;background:#263327; }
+.npc-upgrade-card p { color:#bdc8b4;font-size:11px;line-height:1.45; }
+.npc-content button:disabled { opacity:.4; }
+.chop-action { position:relative; overflow:hidden; }
+.chop-action::after {
+  content:"";position:absolute;left:0;bottom:0;height:4px;width:calc(var(--hold-progress,0) * 100%);
+  background:#d8c47c;transition:width .04s linear;
+}
+@media (max-width:700px) and (orientation:landscape) {
+  .character-portrait { display:grid; }
+  .currency-chip { min-height:32px;padding:0 6px;font-size:9px; }
+}
