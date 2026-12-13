@@ -39,9 +39,11 @@ function requestRender() {
 
 function resize() {
   const reportedDpr = window.devicePixelRatio || 1;
-  const lowEndDevice = (navigator.hardwareConcurrency || 4) <= 4 ||
-    (navigator.deviceMemory && navigator.deviceMemory <= 4);
-  dpr = Math.min(reportedDpr, lowEndDevice ? 1.15 : 1.5);
+  const cores = navigator.hardwareConcurrency || 4;
+  const memory = navigator.deviceMemory || 0;
+  const lowEndDevice = cores <= 6 || (memory > 0 && memory <= 4);
+  const safeDpr = lowEndDevice ? 1 : memory >= 6 && cores >= 8 ? 1.5 : 1.25;
+  dpr = Math.min(reportedDpr, safeDpr);
   const viewport = window.visualViewport;
   width = Math.round(viewport?.width || document.documentElement.clientWidth || innerWidth);
   height = Math.round(viewport?.height || document.documentElement.clientHeight || innerHeight);
