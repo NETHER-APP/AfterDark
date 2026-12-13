@@ -18,7 +18,17 @@
 
     <header class="hud">
       <div class="hud-left">
-        <div class="brand-mark" aria-hidden="true">A</div>
+        <div class="brand-mark character-portrait" aria-label="Wajah karakter">
+            <svg viewBox="0 0 32 32" role="img" aria-hidden="true" shape-rendering="crispEdges">
+              <path fill="#513729" d="M7 7h18v5H7zM5 11h4v8H5zM23 11h4v8h-4zM8 5h16v3H8z"/>
+              <path fill="#c98e68" d="M9 10h14v12H9zM7 14h2v5H7zM23 14h2v5h-2z"/>
+              <path fill="#513729" d="M9 9h14v4H9zM9 12h3v3H9zM20 12h3v3h-3z"/>
+              <path fill="#2d2925" d="M11 16h2v2h-2zM19 16h2v2h-2z"/>
+              <path fill="#9b5f4e" d="M14 20h4v1h-4z"/>
+              <path fill="#3c8278" d="M5 24h22v8H5zM9 22h14v4H9z"/>
+              <path fill="#d6b47a" d="M14 23h4v3h-4z"/>
+            </svg>
+          </div>
         <section id="survivalPanel" class="survival-panel" aria-label="Status karakter">
           <div class="panel-heading"><strong>FIELD STATUS</strong><span>DAY 01</span></div>
           <div class="meter-row health-row"><span class="meter-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.1-8.8 11-8.8 11s-8.8-5.9-8.8-11A4.8 4.8 0 0 1 12 6.1a4.8 4.8 0 0 1 8.8 2.7Z"/></svg>HEALTH</span><div class="meter health"><i id="healthBar"></i></div><b id="healthCount">100</b></div>
@@ -120,6 +130,18 @@
       </div>
     </section>
 
+    <section id="npcDialog" class="npc-overlay" hidden aria-label="Dialog pedagang">
+      <div class="npc-window" role="dialog" aria-modal="true" aria-labelledby="npcTitle">
+        <header class="npc-header">
+          <div class="npc-avatar">M</div>
+          <div><small>PINEWOOD TRADER</small><h2 id="npcTitle">MIRA · PENJELAJAH</h2></div>
+          <span class="npc-coins">◈ <b data-npc-coins>120</b></span>
+          <button data-npc-close type="button" aria-label="Tutup dialog">×</button>
+        </header>
+        <p class="npc-dialogue" data-npc-line></p>
+        <div class="npc-content" data-npc-content></div>
+      </div>
+    </section>
     <div id="toast" role="status" aria-live="polite"></div>
     <section id="rotateOverlay" aria-live="polite">
       <div class="rotate-card">
