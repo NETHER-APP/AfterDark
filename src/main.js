@@ -276,6 +276,7 @@ function stopChopHold() {
   chopHold.elapsed = 0;
   chopHold.target = null;
   chopButton.style.setProperty("--hold-progress", "0");
+  chopButton.classList.remove("is-holding");
   if (chopLabel) chopLabel.textContent = "CHOP";
 }
 
@@ -314,8 +315,10 @@ function triggerAction(action) {
     chopHold.active = true;
     chopHold.elapsed = 0;
     chopHold.target = tree;
-    chopLabel.textContent = "HOLD 1.5s";
-    showToast("Tahan tombol sampai pohon tumbang.");
+    chopButton.classList.add("is-holding");
+    chopButton.style.setProperty("--hold-progress", "0");
+    chopLabel.textContent = "HOLD 0%";
+    showToast("Tahan tombol 1,5 detik sampai lingkaran penuh.");
     return;
   }
   if (action === "jump") {
@@ -464,15 +467,26 @@ function frame(now) {
   lastFrame = now;
   if (chopHold.active) {
     chopHold.elapsed += dt;
-    chopButton.style.setProperty("--hold-progress", String(Math.min(1, chopHold.elapsed / 1.5)));
+    const progress = Math.min(1, chopHold.elapsed / 1.5);
+    chopButton.style.setProperty("--hold-progress", String(progress));
+    if (chopLabel) chopLabel.textContent = "HOLD " + Math.round(progress * 100) + "%";
     if (Math.hypot(chopHold.target.x - player.x, chopHold.target.y - player.y) > 72) {
       stopChopHold();
       showToast("Terlalu jauh dari pohon.");
     } else if (chopHold.elapsed >= 1.5) {
       const target = chopHold.target;
       stopChopHold();
-      treeTargets.set(target.id, target);
-      if (player.startAction("chop", target.id)) showToast("Menebang…");
+      if (!target || removedObjects.has(target.id) ||
+          Math.hypot(target.x - player.x, target.y - player.y) > 72) {
+        showToast("Pohon tidak lagi terjangkau.");
+      } else {
+        treeTargets.set(target.id, target);
+        if (player.startAction("chop", target.id)) showToast("Menebang…");
+        else {
+          treeTargets.delete(target.id);
+          showToast("Aksi menebang tidak dapat dimulai. Coba lagi.");
+        }
+      }
     }
   }
   const movement = inventoryPanel.hidden && npcRoot.hidden && !chopHold.active
