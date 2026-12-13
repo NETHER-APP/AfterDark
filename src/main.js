@@ -604,6 +604,12 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 async function startGame() {
   resize();
   const restored = await restoreSavedGame();
+  // Migrate older saves that were created before the starter pickaxe was added.
+  if (inventory.equipment.tool !== "pickaxe" && inventory.count("pickaxe") < 1) {
+    inventory.add("pickaxe", 1);
+    markDirty();
+    showToast("Stone Pickaxe ditambahkan ke inventory kamu.");
+  }
   inventoryUI.render();
   renderQuickbar();
   if (restored) showToast("Progress lokal berhasil dipulihkan.");
