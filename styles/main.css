@@ -329,58 +329,68 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 }
 
 
-/* HUD refresh and touch-safe inventory layer */
+/* AFTERDARK field HUD — compact, legible, and purpose-led */
 .hud { z-index: 7; align-items: flex-start; gap: 10px; }
 .hud-left, .hud-right { gap: 8px; }
 .survival-panel {
-  min-width: 190px; padding: 8px 11px 9px; border-radius: 13px;
-  background: linear-gradient(145deg, rgba(16,27,20,.92), rgba(8,16,11,.84));
-  border-color: rgba(206,226,190,.24);
+  min-width: 190px; padding: 8px 11px 9px; border-radius: 9px;
+  background: rgba(12,20,15,.94); border-color: rgba(206,226,190,.22);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 .panel-heading strong { font-size: 10px; letter-spacing: .2em; }
 .panel-heading span { color: #c4d3b7; }
-.meter-row { height: 9px; margin-top: 6px; }
-.meter-row > span { width: 48px; font-size: 8px; }
+.meter-row { height: 10px; margin-top: 6px; }
+.meter-row > span { width: 58px; display: inline-flex; align-items: center; gap: 4px; font-size: 8px; }
+.meter-label svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .meter-row > b { font-size: 9px; }
 .location-chip {
-  min-height: 42px; padding: 7px 12px; border-radius: 13px;
-  background: linear-gradient(145deg, rgba(16,27,20,.92), rgba(8,16,11,.84));
+  min-height: 42px; padding: 7px 11px; border-radius: 8px;
+  background: rgba(12,20,15,.94); backdrop-filter: none; -webkit-backdrop-filter: none;
 }
+.location-icon { width: 17px; height: 17px; fill: none; stroke: #b8d18e; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .location-chip strong { font-size: 10px; }
 .location-chip small { font-size: 9px; }
 .icon-button {
-  position: relative; z-index: 9; width: 46px; height: 42px;
+  position: relative; z-index: 9; width: 46px; height: 44px;
   display: inline-flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 1px; border-radius: 13px;
-  border-color: rgba(206,226,190,.25); background: rgba(11,20,14,.96);
-  box-shadow: 0 6px 20px rgba(0,0,0,.28); pointer-events: auto;
+  justify-content: center; gap: 1px; border-radius: 8px;
+  border-color: rgba(206,226,190,.25); background: #111d15;
+  box-shadow: 0 3px 10px rgba(0,0,0,.24); pointer-events: auto;
   touch-action: manipulation; user-select: none; cursor: pointer;
 }
-.icon-button:active { transform: scale(.95); }
-.inventory-open {
-  color: var(--accent); border-color: rgba(193,220,145,.48);
-  background: linear-gradient(145deg, rgba(61,83,45,.98), rgba(18,33,22,.98));
-}
-.inventory-open > span { font-size: 18px; line-height: 1; }
-.inventory-open > small {
-  font: 700 6px ui-monospace, monospace; letter-spacing: .16em; line-height: 1;
-}
+.icon-button svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-button:active { transform: translateY(1px); }
+.inventory-open { color: var(--accent); border-color: rgba(193,220,145,.48); background: #263b29; }
+.inventory-open > small { font: 700 6px ui-monospace, monospace; letter-spacing: .16em; line-height: 1; }
 #menuToggle { font-size: 17px; }
+.action-button {
+  min-width: 52px; min-height: 52px; border-radius: 12px;
+  background: rgba(15,25,18,.94); box-shadow: 0 4px 12px rgba(0,0,0,.25);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.action-button .action-glyph { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.jump-action { width: 52px; height: 52px; margin-bottom: 2px; }
+.attack-action { width: 60px; height: 60px; margin-bottom: 8px; }
+.chop-action { width: 72px; height: 72px; background: #344b2e; border-color: rgba(194,217,155,.4); }
+.chop-action .action-glyph { width: 27px; height: 27px; }
 .inventory-overlay { z-index: 20; pointer-events: auto; }
 .inventory-window, .inventory-window button { pointer-events: auto; touch-action: manipulation; }
 .inventory-overlay[hidden] { display: none !important; }
 .inventory-header-right > button, .inventory-tabs button, .inventory-slot,
 .item-actions button, .recipe-row button, .inventory-footer button {
-  min-height: 36px; -webkit-tap-highlight-color: transparent;
+  min-height: 40px; -webkit-tap-highlight-color: transparent;
 }
 .inventory-slot { min-height: 48px; }
 @media (max-width: 700px) and (orientation: landscape) {
   .survival-panel { min-width: 164px; }
   .location-chip { min-height: 40px; }
-  .icon-button { width: 43px; height: 40px; }
+  .icon-button { width: 44px; height: 42px; }
 }
 @media (max-height: 440px) and (orientation: landscape) {
   .survival-panel { min-width: 150px; padding: 6px 8px; }
   .location-chip { min-height: 36px; }
-  .icon-button { width: 40px; height: 36px; }
+  .icon-button { width: 42px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inventory-overlay, .inventory-window, .quick-slot, .action-button { transition: none !important; }
 }
