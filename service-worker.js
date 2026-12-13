@@ -1,13 +1,15 @@
-const CACHE_NAME = "afterdark-web-v2";
+const CACHE_NAME = "afterdark-web-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./styles/main.css",
   "./src/main.js",
+  "./src/player/Player.js",
   "./src/world/WorldGenerator.js",
   "./src/render/WorldRenderer.js",
   "./src/input/CameraController.js",
+  "./src/input/TouchControls.js",
   "./src/ui/FullscreenController.js",
   "./assets/textures/world-atlas.svg"
 ];
