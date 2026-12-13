@@ -3,6 +3,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import WorldGenerator, { CHUNK_SIZE, TILE_SIZE, TILE_CODES } from "../src/world/WorldGenerator.js";
+import Player from "../src/player/Player.js";
 
 const root = process.cwd();
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
@@ -26,9 +27,11 @@ assert.equal(manifest.display, "fullscreen", "PWA display mode must be fullscree
 
 const modules = [
   "src/main.js",
+  "src/player/Player.js",
   "src/world/WorldGenerator.js",
   "src/render/WorldRenderer.js",
   "src/input/CameraController.js",
+  "src/input/TouchControls.js",
   "src/ui/FullscreenController.js"
 ];
 for (const modulePath of modules) {
@@ -55,6 +58,14 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
+assert.match(read("service-worker.js"), /afterdark-web-v3/,
+  "Service worker cache must be refreshed for the gameplay modules.");
+assert.match(read("service-worker.js"), /TouchControls\\.js/,
+  "Touch controls must be precached for offline play.");
+assert.match(html, /id="joystick"/, "Virtual movement joystick is missing.");
+assert.match(html, /id="chopButton"/, "Chop action button is missing.");
+assert.match(html, /id="attackButton"/, "Attack action button is missing.");
+assert.match(html, /id="jumpButton"/, "Jump action button is missing.");
 
 assert.equal(TILE_SIZE, 16);
 assert.equal(CHUNK_SIZE, 64);
@@ -101,10 +112,23 @@ for (const [tile, expectedChunk, expectedLocal] of negativeCases) {
 assert.equal(worldA.getStatsAt(-1, -1).chunkX, -1);
 assert.equal(worldA.getStatsAt(-1, -1).localX, 63);
 
+const testPlayer = new Player(worldA);
+assert.equal(testPlayer.state, "idle");
+testPlayer.update(0.1, 1, 0);
+assert.ok(testPlayer.x > 0, "Player movement did not update world position.");
+assert.equal(testPlayer.startAction("chop", "validation-tree"), true);
+const chopEvents = testPlayer.update(0.4, 0, 0);
+assert.ok(chopEvents.some((event) => event.type === "chop"),
+  "Chop action did not produce its animation hit event.");
+testPlayer.update(0.4, 0, 0);
+assert.equal(testPlayer.jump(), true);
+testPlayer.update(0.06, 0, 0);
+assert.equal(testPlayer.state, "jump");
+
 for (const required of [
   "README.md", "docs/WORLD_GENERATION.md", "docs/WEB_RUNTIME.md",
   "assets/ASSET_SOURCES.md", "manifest.webmanifest", "service-worker.js"
 ]) assert.ok(fs.existsSync(path.join(root, required)), "Missing project file: " + required);
 
 console.log("AFTERDARK Web validation passed.");
-console.log("Validated modular entry, 2048 atlas, cached chunk rendering, bounded surface memory, adaptive DPR, fullscreen landscape config, deterministic chunks and terrain constraints.");
+console.log("Validated modular entry, chunk caching, adaptive DPR, player movement, action and jump states, touch controls, offline precache, deterministic world generation.");
