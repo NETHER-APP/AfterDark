@@ -263,6 +263,7 @@ function findNearbyObject(types, maxDistance = 58) {
     const chunk = generator.getChunk(chunkX, chunkY);
     for (const object of chunk.objects) {
       if (!types.includes(object.type) || removedObjects.has(object.id)) continue;
+      if (["appleTree", "berryBush", "mushroom"].includes(object.type) && gatheredObjects.has(object.id)) continue;
       const distance = Math.hypot(object.x - player.x, object.y - player.y);
       if (distance < distanceBest) { nearest = object; distanceBest = distance; }
     }
@@ -514,7 +515,7 @@ window.addEventListener("pagehide", () => { markDirty(); saveNow(); });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js?v=12", {
+    navigator.serviceWorker.register("./service-worker.js?v=13", {
       updateViaCache: "none"
     }).then((registration) => registration.update()).catch((error) => {
       console.warn("Service worker gagal diperbarui:", error);
