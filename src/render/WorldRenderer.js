@@ -140,6 +140,93 @@ export class WorldRenderer {
     }
   }
 
+  drawWildlife(o) {
+    const c = this.ctx;
+    const state = o.wildlife || { heading: 0, speed: 0, mode: "graze", gait: this.frame * 0.12, animTime: this.frame * 0.04 };
+    const x = o.x, y = o.y;
+    const moving = state.speed > 5;
+    const running = state.speed > 38;
+    const gait = Math.sin(state.gait || 0);
+    const counterGait = Math.sin((state.gait || 0) + Math.PI);
+    const bob = moving ? Math.abs(Math.sin((state.gait || 0) * 2)) * (running ? 1.6 : 0.7) : Math.sin((state.animTime || 0) * 2.2) * 0.45;
+    const headDip = state.mode === "graze" ? Math.sin((state.animTime || 0) * 2.7) * 1.5 : 0;
+    this.shadow(x, y, o.type === "cow" ? 24 : 20);
+    c.save();
+    c.translate(Math.round(x), Math.round(y - bob));
+    c.rotate(state.heading || 0);
+    c.translate(0, running ? -1 : 0);
+
+    const legColor = o.type === "cow" ? "#57483a" : o.type === "sheep" ? "#6b5548" : "#75483e";
+    const legSwing = moving ? (running ? 3.5 : 2) : Math.sin((state.animTime || 0) * 1.5) * 0.35;
+    c.fillStyle = legColor;
+    c.fillRect(-7, 1 + legSwing * gait, 3, 6);
+    c.fillRect(5, 1 + legSwing * counterGait, 3, 6);
+    c.fillRect(-5, 1 - legSwing * counterGait, 3, 6);
+    c.fillRect(7, 1 - legSwing * gait, 3, 6);
+
+    if (o.type === "cow") {
+      c.fillStyle = "#e8e0c9";
+      c.fillRect(-10, -8, 19, 11);
+      c.fillRect(-7, -10, 12, 3);
+      c.fillStyle = "#4b4037";
+      c.fillRect(-6, -8, 5, 5); c.fillRect(2, -3, 5, 4);
+      c.fillStyle = "#d7c6a6";
+      c.fillRect(6, -10 + headDip, 8, 8);
+      c.fillRect(10, -7 + headDip, 5, 5);
+      c.fillStyle = "#8c765e";
+      c.fillRect(7, -13 + headDip, 2, 3); c.fillRect(12, -13 + headDip, 2, 3);
+      c.fillStyle = "#302a26";
+      c.fillRect(12, -7 + headDip, 1, 1);
+      c.fillStyle = "#b98e75";
+      c.fillRect(13, -4 + headDip, 3, 2);
+      c.fillStyle = "#6b4938";
+      c.fillRect(-12, -5, 3, 2);
+      c.fillRect(-14, -3 + Math.round(Math.sin((state.animTime || 0) * 5) * 1), 2, 5);
+    } else if (o.type === "sheep") {
+      c.fillStyle = "#d8d0bd";
+      c.fillRect(-10, -8, 18, 11);
+      c.fillRect(-8, -11, 5, 5); c.fillRect(-2, -12, 6, 5);
+      c.fillRect(4, -10, 5, 6); c.fillRect(-9, -3, 16, 4);
+      c.fillStyle = "#6c5142";
+      c.fillRect(6, -8 + headDip, 7, 8);
+      c.fillRect(11, -6 + headDip, 4, 4);
+      c.fillStyle = "#b58a76";
+      c.fillRect(7, -11 + headDip, 3, 3);
+      c.fillStyle = "#282522";
+      c.fillRect(12, -7 + headDip, 1, 1);
+      c.fillStyle = "#7b5c49";
+      c.fillRect(8, -11, 2, 2);
+    } else {
+      c.fillStyle = "#a96452";
+      c.fillRect(-10, -7, 19, 10);
+      c.fillRect(-8, -9, 14, 3);
+      c.fillStyle = "#c17a66";
+      c.fillRect(6, -9 + headDip, 8, 7);
+      c.fillRect(11, -6 + headDip, 5, 4);
+      c.fillStyle = "#7c4d43";
+      c.fillRect(7, -12 + headDip, 3, 4);
+      c.fillRect(12, -12 + headDip, 3, 4);
+      c.fillStyle = "#302522";
+      c.fillRect(12, -7 + headDip, 1, 1);
+      c.fillStyle = "#d18a78";
+      c.fillRect(14, -4 + headDip, 3, 2);
+      c.fillStyle = "#6c4339";
+      c.fillRect(-12, -4, 3, 2);
+      c.fillRect(-14, -3 + Math.round(Math.sin((state.animTime || 0) * 6) * 1), 2, 4);
+    }
+
+    if (state.mode === "alert" || state.mode === "defend" || state.mode === "charge") {
+      c.fillStyle = "#e5c36e";
+      c.fillRect(2, -15, 2, 2);
+    }
+    if (running) {
+      c.fillStyle = "rgba(190,168,126,.65)";
+      c.fillRect(-13, 7, 2, 2);
+      c.fillRect(-17, 5, 2, 2);
+    }
+    c.restore();
+  }
+
   drawObject(o) {
     const c = this.ctx, x = o.x, y = o.y;
     const v = this.generator.random(o.tx, o.ty, 402);
@@ -155,24 +242,7 @@ export class WorldRenderer {
       c.fillStyle = "#e7cf9d"; c.fillRect(x - 3, y - 10, 6, 2);
       c.fillStyle = "#d7bd78"; c.fillRect(x + 8, y - 8, 3, 12);
     } else if (["pig", "cow", "sheep"].includes(o.type)) {
-      c.save();
-      c.translate(0, Math.round(Math.sin(this.frame * 0.09 + v * 8) * 0.7));
-      this.shadow(x, y, 19);
-      if (o.type === "cow") {
-        c.fillStyle = "#e8e0c9"; c.fillRect(x - 9, y - 7, 18, 11);
-        c.fillStyle = "#453d35"; c.fillRect(x - 5, y - 7, 5, 5); c.fillRect(x + 3, y - 2, 5, 4);
-        c.fillStyle = "#d7c6a6"; c.fillRect(x + 6, y - 10, 7, 8);
-      } else if (o.type === "sheep") {
-        c.fillStyle = "#eee7d4"; c.fillRect(x - 9, y - 7, 18, 10);
-        c.fillRect(x - 7, y - 10, 5, 5); c.fillRect(x - 1, y - 11, 6, 5);
-        c.fillStyle = "#6c5142"; c.fillRect(x + 6, y - 7, 6, 8);
-      } else {
-        c.fillStyle = "#b87561"; c.fillRect(x - 9, y - 6, 17, 9);
-        c.fillStyle = "#d58f79"; c.fillRect(x + 5, y - 9, 7, 7);
-        c.fillStyle = "#7c4d43"; c.fillRect(x + 8, y - 11, 3, 3);
-      }
-      c.fillStyle = "#4b3d32"; c.fillRect(x - 6, y + 2, 2, 5); c.fillRect(x + 4, y + 2, 2, 5);
-      c.restore();
+      this.drawWildlife(o);
     } else if (o.type === "bush" || o.type === "berryBush") {
       this.shadow(x, y, 21);
       c.fillStyle = "#263f2d"; c.fillRect(x - 9, y - 3, 18, 8);
