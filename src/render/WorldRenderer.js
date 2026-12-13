@@ -258,7 +258,6 @@ export class WorldRenderer {
     const action = player.action;
     const actionProgress = action ? Math.min(1, action.time / action.duration) : 0;
     const smooth = (value) => value * value * (3 - 2 * value);
-    const actionStrike = Boolean(action && strikeSnap > 0.12);
     const chop = action?.type === "chop";
     const windupEnd = chop ? 0.36 : 0.29;
     const strikeEnd = chop ? 0.57 : 0.55;
@@ -266,6 +265,7 @@ export class WorldRenderer {
     const anticipation = action ? 1 - smooth(Math.min(1, actionProgress / windupEnd)) : 0;
     const strikeSnap = action && actionProgress >= windupEnd && actionProgress < strikeEnd
       ? Math.sin(((actionProgress - windupEnd) / (strikeEnd - windupEnd)) * Math.PI) : 0;
+    const actionStrike = Boolean(action && strikeSnap > 0.12);
     const recovery = action && actionProgress >= strikeEnd
       ? 1 - smooth((actionProgress - strikeEnd) / (1 - strikeEnd)) : 0;
     const actionRecoil = action ? Math.max(anticipation * 0.72, strikeSnap, recovery * 0.38) : 0;
