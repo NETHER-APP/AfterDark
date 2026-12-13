@@ -246,9 +246,15 @@ function findNearbyTree() {
 function findNearbyObject(types, maxDistance = 58) {
   const chunkPixels = CHUNK_SIZE * TILE_SIZE;
   const cx = Math.floor(player.x / chunkPixels), cy = Math.floor(player.y / chunkPixels);
+  const localX = player.x - cx * chunkPixels, localY = player.y - cy * chunkPixels;
+  const xs = [cx], ys = [cy];
+  if (localX < maxDistance) xs.push(cx - 1);
+  if (chunkPixels - localX < maxDistance) xs.push(cx + 1);
+  if (localY < maxDistance) ys.push(cy - 1);
+  if (chunkPixels - localY < maxDistance) ys.push(cy + 1);
   let nearest = null, distanceBest = maxDistance;
-  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-    const chunk = generator.getChunk(cx + ox, cy + oy);
+  for (const chunkY of ys) for (const chunkX of xs) {
+    const chunk = generator.getChunk(chunkX, chunkY);
     for (const object of chunk.objects) {
       if (!types.includes(object.type) || removedObjects.has(object.id)) continue;
       const distance = Math.hypot(object.x - player.x, object.y - player.y);
