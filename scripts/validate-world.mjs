@@ -31,7 +31,8 @@ const modules = [
   "src/player/Player.js",
   "src/inventory/Inventory.js",
   "src/save/SaveManager.js",
-  "src/ui/InventoryUI.js",\n  "src/ui/NPCDialog.js",
+  "src/ui/InventoryUI.js",
+  "src/ui/NPCDialog.js",
   "src/world/WorldGenerator.js",
   "src/render/WorldRenderer.js",
   "src/input/CameraController.js",
@@ -41,7 +42,8 @@ const modules = [
 for (const modulePath of modules) {
   assert.ok(fs.existsSync(path.join(root, modulePath)), "Missing module: " + modulePath);
   const check = spawnSync(process.execPath, ["--check", modulePath], { encoding: "utf8" });
-  assert.equal(check.status, 0, "JavaScript syntax failed in " + modulePath + ":\n" + check.stderr);
+  assert.equal(check.status, 0, "JavaScript syntax failed in " + modulePath + ":
+" + check.stderr);
 }
 
 const atlas = read("assets/textures/world-atlas.svg");
@@ -70,7 +72,13 @@ for (const moduleName of ["Inventory.js", "SaveManager.js", "InventoryUI.js"]) {
   assert.ok(read("service-worker.js").includes(moduleName),
     "Offline cache is missing " + moduleName + ".");
 }
-assert.match(html, /id="inventoryPanel"/, "Inventory dialog is missing.");\nassert.match(html, /character-portrait/, "HUD brand must show the player character portrait.");\nassert.match(html, /id="npcDialog"/, "Trader dialogue panel is missing.");\nassert.match(html, /id="hudCoins"/, "HUD coin counter is missing.");
+assert.match(html, /id="inventoryPanel"/, "Inventory dialog is missing.");
+assert.match(html, /character-portrait/, "HUD brand must show the player character portrait.");
+assert.match(html, /id="npcDialog"/, "Trader dialogue panel is missing.");
+assert.match(html, /id="hudCoins"/, "HUD coin counter is missing.");
+assert.match(html, /character-portrait/, "HUD brand must show the player character portrait.");
+assert.match(html, /id="npcDialog"/, "Trader dialogue panel is missing.");
+assert.match(html, /id="hudCoins"/, "HUD coin counter is missing.");
 assert.match(html, /id="inventoryButton"/, "Inventory HUD control is missing.");
 assert.match(read("src/main.js"), /addEventListener\("pointerdown"/, "Inventory must support direct touch activation.");
 assert.match(html, /data-inventory-grid/, "Inventory grid is missing.");
@@ -152,7 +160,11 @@ assert.equal(testInventory.count("small_potion"), 2);
 assert.equal(testInventory.add("wood", 5).added, 5);
 assert.equal(testInventory.craft("torch").ok, true);
 assert.equal(testInventory.count("torch"), 2);
-assert.ok(ITEMS.wood && RECIPES.bandage && ITEMS.apple && ITEMS.raw_meat && ITEMS.wool && ITEMS.cooked_meat && RECIPES.grilled_meat, "Food, wildlife drops or crafting recipes are missing.");\nassert.ok(fs.existsSync(path.join(root, "src/ui/NPCDialog.js")), "Interactive trader module is missing.");\nassert.match(read("src/world/WorldGenerator.js"), /appleTree[\\s\\S]*berryBush[\\s\\S]*sheep/, "Biome food plants and habitat-specific wildlife are missing.");\nassert.match(read("src/main.js"), /chopHold\.elapsed \/ 1\.5/, "Chopping must require a 1.5-second hold.");\nassert.match(read("src/player/Player.js"), /Stamina is restored by eating/, "Stamina must be food-driven.");
+assert.ok(ITEMS.wood && RECIPES.bandage && ITEMS.apple && ITEMS.raw_meat && ITEMS.wool && ITEMS.cooked_meat && RECIPES.grilled_meat, "Food, wildlife drops or crafting recipes are missing.");
+assert.ok(fs.existsSync(path.join(root, "src/ui/NPCDialog.js")), "Interactive trader module is missing.");
+assert.match(read("src/world/WorldGenerator.js"), /appleTree[\\s\\S]*berryBush[\\s\\S]*sheep/, "Biome food plants and habitat-specific wildlife are missing.");
+assert.match(read("src/main.js"), /chopHold\.elapsed \/ 1\.5/, "Chopping must require a 1.5-second hold.");
+assert.match(read("src/player/Player.js"), /Stamina is restored by eating/, "Stamina must be food-driven.");
 const bagUpgrade = Inventory.starter();
 bagUpgrade.currency = 100;
 assert.equal(bagUpgrade.upgradeBag().ok, true);
@@ -167,12 +179,15 @@ testPlayer.health = 60;
 assert.equal(testInventory.useItem("small_potion", testPlayer).ok, true);
 assert.equal(testPlayer.health, 95);
 assert.equal(testPlayer.state, "idle");
+testPlayer.energy = 50;
+testPlayer.update(0.1, 0, 0);
+assert.equal(testPlayer.energy, 50, "Stamina must not passively regenerate.");
 testPlayer.update(0.1, 1, 0);
 assert.ok(testPlayer.x > 0, "Player movement did not update world position.");
 assert.equal(testPlayer.startAction("chop", "validation-tree"), true);
-assert.equal(testPlayer.action.duration, 0.94);
-assert.equal(testPlayer.action.impactAt, 0.48);
-const chopEvents = testPlayer.update(0.49, 0, 0);
+assert.equal(testPlayer.action.duration, 0.72);
+assert.equal(testPlayer.action.impactAt, 0.24);
+const chopEvents = testPlayer.update(0.25, 0, 0);
 assert.ok(chopEvents.some((event) => event.type === "chop"),
   "Chop action did not produce its animation hit event.");
 testPlayer.update(0.4, 0, 0);
