@@ -191,7 +191,7 @@ assert.equal(testPlayer.action.impactAt, 0.24);
 const chopEvents = testPlayer.update(0.25, 0, 0);
 assert.ok(chopEvents.some((event) => event.type === "chop"),
   "Chop action did not produce its animation hit event.");
-testPlayer.update(0.4, 0, 0);
+testPlayer.update(0.5, 0, 0);
 assert.equal(testPlayer.jump(), true);
 testPlayer.update(0.06, 0, 0);
 assert.equal(testPlayer.state, "jump");
