@@ -1,80 +1,76 @@
 # AFTERDARK — World Generation v1
 
-## Decision
+## World model
 
-The world model is **nearly limitless procedural generation**. The world is generated as the player explores; it is not a single hand-authored map.
+AFTERDARK uses a nearly limitless procedural world. New regions are generated as the player explores; the map is not a single hand-authored image. Generation is owned by the WorldGenerator module and is independent from rendering.
 
 ## Coordinate model
 
 Use three coordinate levels:
 
-1. **Global tile coordinate** `(tileX, tileY)`: the canonical address for every tile and world object.
-2. **Chunk coordinate** `(chunkX, chunkY)`: one chunk contains 64×64 tiles.
-3. **Local tile coordinate** `(localX, localY)`: position inside one chunk, always 0–63.
+1. Global tile coordinate (tileX, tileY): canonical address for every tile and world object.
+2. Chunk coordinate (chunkX, chunkY): one chunk contains 64×64 tiles.
+3. Local tile coordinate (localX, localY): position inside one chunk, always 0–63.
 
-Conversion must use mathematical floor division, not truncation, so negative coordinates remain correct:
+Conversion uses mathematical floor division so negative coordinates remain correct:
 
-```js
-chunkX = Math.floor(tileX / 64);
-localX = ((tileX % 64) + 64) % 64;
-```
+    chunkX = Math.floor(tileX / 64)
+    localX = ((tileX % 64) + 64) % 64
 
 The same rule applies to Y. Never use screen pixels as persistent world addresses.
 
 ## Determinism
 
-Every generation decision is derived from:
+Every generation decision is derived from the world seed, a stable integer coordinate, and a fixed salt for the feature being generated. Chunk output must be identical regardless of load order or the direction from which the player enters. Unseeded random values are forbidden during chunk generation.
 
-- the world seed;
-- a stable integer coordinate;
-- a fixed salt for the feature being generated.
+## Environment simulation rules
 
-A chunk must produce the same terrain and initial objects regardless of load order or the direction from which the player enters it. Do not use unseeded random values during chunk generation.
+Terrain is evaluated in global coordinates from layered seeded fields. The same coordinate always receives the same elevation, moisture, roughness, stream-bank, and terrain result for a given seed and generator version.
 
-## Environment simulation rules\n\nTerrain is evaluated in global coordinates from layered, seeded fields. The same coordinate always receives the same elevation, moisture, roughness, stream-bank, and terrain result for a given seed and generator version. Biomes constrain which terrain types may appear: wetlands favor damp ground and occasional exposed stone; highlands favor rock and stony paths; meadows can form dry sandy patches; pinewood remains predominantly grass and worn trails. Terrain is not selected from unrelated per-tile random rolls.\n\nSmall waterways are derived from shared lattice nodes. Their segment endpoints are calculated from the same node coordinates on every side of a chunk boundary, preventing a stream from shifting when a neighboring chunk loads first. Lakes and streams take priority over biome ground, while their banks use a sand transition. The spawn clearing is a deliberate exception and remains dry and walkable.\n\nVegetation placement now checks the resulting ground class before choosing an object. Large props are not placed on water, sand, exposed highland rock, or paths; density is modulated by local moisture and reduced on muddy ground. Wetland details favor ferns. POI reservation is evaluated in global coordinates before natural props, so the same reserved footprint applies in every chunk.\n\n## v1 generation rules
+Biome ground rules:
+- Pinewood remains predominantly grass with worn trails and dense conifers.
+- Meadow uses more open grass, occasional dry sandy patches, and mixed broadleaf vegetation.
+- Wetland favors damp ground, mud, ferns, willows, and occasional exposed stone.
+- Highland favors rock, stony paths, sparse conifers, and dead trees.
+
+Lakes and streams are evaluated before biome ground so water takes precedence. Waterway nodes are anchored to a shared global lattice; a segment therefore has the same endpoints when evaluated from either adjacent chunk. Banks form a sand transition. The starting clearing is a deliberate dry and walkable exception.
+
+Vegetation checks the resolved ground before placement. Natural props are restricted to grass or mud, and local moisture changes their density. POI footprints are reserved in global coordinates before vegetation is generated, keeping their clearings stable across chunk boundaries.
+
+## v1 world constants
 
 | System | Rule |
 |---|---|
-| Tile size | 16×16 px |
+| Tile size | 16×16 world pixels |
 | Chunk size | 64×64 tiles |
 | Biome region scale | 112 tiles |
 | Lake placement grid | 128 tiles |
-| POI placement grid | 128 tiles |\n| Stream node spacing | 160 tiles |\n| Environment fields | Layered seeded elevation, moisture, and roughness |
+| POI placement grid | 128 tiles |
+| Stream node spacing | 160 tiles |
+| Environment fields | Seeded elevation, moisture, and roughness |
 | Initial biome | Pinewood around global origin |
-| Biomes in preview | Pinewood, Meadow, Wetland, Highland |
+| Preview biomes | Pinewood, Meadow, Wetland, Highland |
 
-Biome regions use deterministic nearest-centre selection. Terrain variation uses coordinate-based value noise. Lake, POI, and vegetation placement is evaluated in global coordinates, so chunk borders do not reset or create seams.
+The visual texture atlas is separate from these simulation constants. Increasing the art atlas to 2048×2048 does not change tile coordinates, chunk dimensions, collision dimensions, or biome logic.
 
 ## Object identity and overlap prevention
 
-World object IDs are deterministic and globally unique within a seed:
+World object IDs are deterministic within a seed:
 
-`<seed-hash>:<object-type>:<global-tile-x>:<global-tile-y>`
+    <seed-hash>:<object-type>:<global-tile-x>:<global-tile-y>
 
-Object positions are anchored to integer global tiles; render positions may use pixel or fractional coordinates. POI footprints are reserved before vegetation placement. The starting camp clearing is protected from tree generation.
+Object positions are anchored to integer global tiles. Render positions may use pixels or fractional coordinates. POI footprints are reserved before natural props. The starting camp clearing is protected from tree generation.
 
-Future collision and interaction systems must query the same global object index rather than inventing separate local coordinates.
+Future collision and interaction systems must query the same global object index rather than inventing separate local coordinate systems.
 
 ## Streaming and persistence
 
-Only nearby chunks should be resident in memory. Generated terrain can be reconstructed from the seed and generator version; player-made changes must be stored separately.
+Only nearby chunks should be resident in memory. Generated terrain can be reconstructed from the seed and generator version; player-made changes are stored separately.
 
-The final game will use local SQLite for:
-- world seed and generator version;
-- changed or removed world objects;
-- placed buildings and structures;
-- harvested resource state where it must persist;
-- discovered POIs and map reveal state.
+The final game will persist world seed and generator version, changed or removed objects, placed buildings, harvested-resource state where needed, discovered POIs, and map reveal state. Browser saves will use IndexedDB; an Android wrapper may use SQLite later. Do not save every unmodified generated tile.
 
-Chunk generation and SQLite writes must not be conflated. Do not save every unmodified generated tile.
+## Current web preview limits
 
-## Current preview limitations
+The browser build currently provides deterministic world exploration, chunk caching, camera drag, pinch zoom, seed switching, textured ground, and fullscreen/landscape requests. It is still a world preview: there is no controllable character, collision, harvesting, world editing, crafting, NPC behavior, enemy AI, or save-slot system yet.
 
-The current `index.html` is a visual world-generation prototype:
-- camera drag, pinch zoom, and seed switching are implemented;
-- the map is generated deterministically;
-- chunks are cached in memory;
-- there is no controllable player, collision, harvesting, world editing, SQLite bridge, or Android wrapper yet;
-- the renderer currently draws original placeholder pixel shapes instead of the selected licensed PNG sheets.
-
-Before adding gameplay, verify chunk-edge continuity for terrain, streams, and object placement; negative-coordinate behavior; deterministic repeatability; biome/terrain compatibility; POI spacing; and mobile frame time. The current stream model is a lightweight procedural preview, not a hydrology or elevation simulation.
+The stream network is a lightweight seeded environmental feature, not a full hydrology simulation. Before gameplay is added, continue validating chunk-edge continuity, negative-coordinate behavior, deterministic repeatability, biome/terrain compatibility, POI spacing, and mobile frame time.
