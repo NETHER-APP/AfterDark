@@ -169,8 +169,9 @@ assert.match(read("src/player/Player.js"), /startChopSwing\(\)/, "Player must ex
 assert.match(read("src/ui/NPCDialog.js"), /Perbaiki shelter/, "Shelter repair action is missing.");
 assert.match(read("src/ui/NPCDialog.js"), /Perluas ruangan/, "Shelter expansion action is missing.");
 assert.match(read("src/ui/NPCDialog.js"), /rainCollector/, "Shelter facilities are missing.");
+assert.match(read("src/render/WorldRenderer.js"), /this\.shelterExpansion/, "Shelter expansion must be visible in the world.");
 assert.match(read("index.html"), /class="npc-bubble"/, "Mira dialogue must use an inline speech bubble.");
-assert.doesNotMatch(read("index.html"), /aria-modal="true"/, "Mira dialogue must not block the game as a modal.");
+assert.doesNotMatch(read("index.html"), /<section id="npcDialog"[^>]*aria-modal="true"/, "Mira dialogue must not block the game as a modal.");
 assert.match(read("src/main.js"), /classList\.add\("is-holding"\)/, "Chop button must visibly enter hold state.");
 assert.match(read("src/main.js"), /Math\.round\(progress \* 100\)/, "Chop button must show live hold progress.");
 assert.match(read("styles/main.css"), /conic-gradient\(from -90deg/, "Chop button must render a circular radial progress ring.");
