@@ -1,6 +1,6 @@
 import { TILE_SIZE, CHUNK_SIZE, CHUNK_PIXELS } from "../world/WorldGenerator.js";
 
-const SOLID_OBJECTS = new Set(["pine","oak","birch","willow","deadTree","rock","cabin","abandonedCabin","ruins","cave"]);
+const SOLID_OBJECTS = new Set(["pine","oak","appleTree","birch","willow","deadTree","rock","cabin","abandonedCabin","ruins","cave"]);
 
 export class Player {
   constructor(generator) {
@@ -112,7 +112,7 @@ export class Player {
     else if (this.jumpTime > 0) this.state = "jump";
     else this.state = moving ? "walk" : "idle";
 
-    this.energy = Math.min(this.maxEnergy, this.energy + dt * 5);
+    // Stamina is restored by eating; it no longer regenerates passively.
     return events;
   }
 
@@ -120,11 +120,11 @@ export class Player {
     if (this.action || this.energy < 8) return false;
     if (type === "chop" && this.inventory?.equipment?.tool !== "axe") return false;
     if (type !== "chop" && type !== "attack") return false;
-    const duration = type === "chop" ? 0.94 : 0.68;
+    const duration = type === "chop" ? 0.72 : 0.68;
     const swingSeed = Math.abs(Math.sin((this.x * 0.071 + this.y * 0.113 + this.animationTime * 19.7) * 12.9898));
     this.action = {
       type, targetId, time: 0, hit: false, swingSeed,
-      duration, impactAt: type === "chop" ? 0.48 : 0.32
+      duration, impactAt: type === "chop" ? 0.24 : 0.32
     };
     this.energy = Math.max(0, this.energy - 8);
     return true;
