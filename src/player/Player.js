@@ -120,10 +120,11 @@ export class Player {
     if (this.action || this.energy < 8) return false;
     if (type === "chop" && this.inventory?.equipment?.tool !== "axe") return false;
     if (type !== "chop" && type !== "attack") return false;
-    const duration = type === "chop" ? 0.82 : 0.58;
+    const duration = type === "chop" ? 0.94 : 0.68;
+    const swingSeed = Math.abs(Math.sin((this.x * 0.071 + this.y * 0.113 + this.animationTime * 19.7) * 12.9898));
     this.action = {
-      type, targetId, time: 0, hit: false,
-      duration, impactAt: type === "chop" ? 0.43 : 0.29
+      type, targetId, time: 0, hit: false, swingSeed,
+      duration, impactAt: type === "chop" ? 0.48 : 0.32
     };
     this.energy = Math.max(0, this.energy - 8);
     return true;
