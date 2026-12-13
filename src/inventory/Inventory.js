@@ -118,11 +118,11 @@ export class Inventory {
     if (!EQUIPMENT_SLOTS.includes(target)) return { ok: false, message: "Item ini tidak bisa dipakai." };
     const previous = this.equipment[target];
     const projectedWeight = this.weight - def.weight + (previous ? ITEMS[previous].weight : 0);
-    if (previous && (projectedWeight > this.maxWeight + 1e-6 || !this.items.some((entry, i) => i !== index && !entry)))
-      return { ok: false, message: "Inventory penuh untuk menukar equipment." };
-    this.items[index] = null;
-    if (previous) this.add(previous, 1);
-    this.equipment[target] = slot.id;
+    if (previous && projectedWeight > this.maxWeight + 1e-6)
+      return { ok: false, message: "Batas berat inventory terlampaui." };
+    const nextEquipment = slot.id;
+    this.items[index] = previous ? { id: previous, qty: 1 } : null;
+    this.equipment[target] = nextEquipment;
     return { ok: true, message: def.name + " dipasang." };
   }
 
@@ -178,12 +178,14 @@ export class Inventory {
   useQuickbar(index, player) {
     const id = this.quickbar[index];
     if (!id) return { ok: false, message: "Quick slot kosong." };
-    return this.useItem(id, player);
+    const result = this.useItem(id, player);
+    if (result.ok && this.count(id) < 1) this.quickbar[index] = null;
+    return result;
   }
 
   assignQuickbar(index, itemId) {
     if (index < 0 || index >= this.quickbar.length) return false;
-    if (itemId && this.count(itemId) < 1) return false;
+    if (itemId && (!ITEMS[itemId]?.effect || this.count(itemId) < 1)) return false;
     this.quickbar[index] = itemId || null;
     return true;
   }
