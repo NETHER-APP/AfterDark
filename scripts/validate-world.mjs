@@ -85,6 +85,9 @@ assert.match(html, /id="attackButton"/, "Attack action button is missing.");
 assert.match(html, /id="jumpButton"/, "Jump action button is missing.");
 assert.match(html, /class="location-icon"/, "HUD location icon is missing.");
 assert.match(html, /class="meter-label"/, "HUD survival meters need semantic icons.");
+assert.match(html, /id="energyCount"/, "Stamina value must be visible in the character HUD.");
+assert.match(css, /health-critical/, "Low-health HUD state is missing.");
+assert.match(rendererSource, /action.impactAt/, "Action animation timing must use player action timing.");
 assert.match(html, /class="action-glyph"/, "Action buttons need function-specific SVG icons.");
 
 assert.equal(TILE_SIZE, 16);
@@ -159,7 +162,9 @@ assert.equal(testPlayer.state, "idle");
 testPlayer.update(0.1, 1, 0);
 assert.ok(testPlayer.x > 0, "Player movement did not update world position.");
 assert.equal(testPlayer.startAction("chop", "validation-tree"), true);
-const chopEvents = testPlayer.update(0.4, 0, 0);
+assert.equal(testPlayer.action.duration, 0.82);
+assert.equal(testPlayer.action.impactAt, 0.43);
+const chopEvents = testPlayer.update(0.44, 0, 0);
 assert.ok(chopEvents.some((event) => event.type === "chop"),
   "Chop action did not produce its animation hit event.");
 testPlayer.update(0.4, 0, 0);
