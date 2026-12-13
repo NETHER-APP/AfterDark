@@ -9,6 +9,8 @@ export class Player {
     this.y = 0;
     this.vx = 0;
     this.vy = 0;
+    this.acceleration = 720;
+    this.friction = 900;
     this.facing = "down";
     this.state = "idle";
     this.animationTime = 0;
@@ -89,18 +91,28 @@ export class Player {
     }
 
     const speed = 88;
-    const dx = moveX * speed * dt;
-    const dy = moveY * speed * dt;
-    if (!this.action && this.jumpTime <= 0 && Math.abs(moveX) + Math.abs(moveY) > 0.04) {
-      this.setFacing(moveX, moveY);
-      if (this.canStandAt(this.x + dx, this.y)) this.x += dx;
-      if (this.canStandAt(this.x, this.y + dy)) this.y += dy;
-    }
-
+    const inputX = this.action ? 0 : moveX;
+    const inputY = this.action ? 0 : moveY;
+    if (Math.abs(inputX) + Math.abs(inputY) > 0.04) this.setFacing(inputX, inputY);
+    const targetVX = inputX * speed;
+    const targetVY = inputY * speed;
+    const blend = Math.min(1, (inputX || inputY) ? this.acceleration * dt / speed : this.friction * dt / speed);
+    this.vx += (targetVX - this.vx) * blend;
+    this.vy += (targetVY - this.vy) * blend;
+    if (Math.abs(this.vx) < 0.35) this.vx = 0;
+    if (Math.abs(this.vy) < 0.35) this.vy = 0;
+    const dx = this.vx * dt;
+    const dy = this.vy * dt;
+    // Jump height is visual only; ground movement and collision continue normally.
+    if (dx && this.canStandAt(this.x + dx, this.y)) this.x += dx;
+    else if (dx) this.vx = 0;
+    if (dy && this.canStandAt(this.x, this.y + dy)) this.y += dy;
+    else if (dy) this.vy = 0;
     if (this.jumpTime > 0) this.jumpTime = Math.max(0, this.jumpTime - dt);
+    const moving = Math.hypot(this.vx, this.vy) > 5;
     if (this.action) this.state = this.action.type;
     else if (this.jumpTime > 0) this.state = "jump";
-    else this.state = length > 0.04 ? "walk" : "idle";
+    else this.state = moving ? "walk" : "idle";
 
     this.energy = Math.min(this.maxEnergy, this.energy + dt * 5);
     return events;
