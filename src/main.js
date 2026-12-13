@@ -300,6 +300,35 @@ function triggerAction(action) {
   if (action === "chopStart") {
     const trader = findNearbyObject(["trader"], 54);
     if (trader) { npcDialog.open(); stopChopHold(); return; }
+    const fiberPatch = findNearbyObject(["fiberPlant"], 58);
+    if (fiberPatch) {
+      const amount = inventory.add("fiber", 3).added;
+      if (amount > 0) {
+        removedObjects.add(fiberPatch.id);
+        showToast("Serat tanaman dikumpulkan · +" + amount + " fiber");
+        refreshInventory();
+      } else showToast("Tas penuh. Kosongkan inventory dahulu.");
+      return;
+    }
+    const deposit = findNearbyObject(["rock", "ironVein", "coalDeposit", "goldVein"], 58);
+    if (deposit) {
+      if (inventory.equipment.tool !== "pickaxe") {
+        showToast("Pasang Stone Pickaxe untuk menambang material.");
+        return;
+      }
+      const drops = deposit.type === "ironVein" ? [["iron_ore", 2]] :
+        deposit.type === "goldVein" ? [["gold_ore", 1]] :
+        deposit.type === "coalDeposit" ? [["coal", 2]] : [["stone", 3]];
+      if (!drops.every(([id, qty]) => inventory.canAdd(id, qty))) {
+        showToast("Tas penuh. Kosongkan inventory dahulu.");
+        return;
+      }
+      for (const [id, qty] of drops) inventory.add(id, qty);
+      removedObjects.add(deposit.id);
+      showToast("Material ditambang · " + drops.map(([id, qty]) => "+" + qty + " " + ITEMS[id].name).join(" · "));
+      refreshInventory();
+      return;
+    }
     const plant = findNearbyObject(["appleTree", "berryBush", "mushroom"], 58);
     if (plant) {
       if (gatheredObjects.has(plant.id)) {
@@ -564,7 +593,7 @@ window.addEventListener("pagehide", () => { markDirty(); saveNow(); });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js?v=15", {
+    navigator.serviceWorker.register("./service-worker.js?v=16", {
       updateViaCache: "none"
     }).then((registration) => registration.update()).catch((error) => {
       console.warn("Service worker gagal diperbarui:", error);
