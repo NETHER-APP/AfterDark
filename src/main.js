@@ -343,6 +343,10 @@ function processEvents(events) {
       const drops = target.type === "cow" ? [["raw_meat", 2], ["milk", 1]] :
         target.type === "sheep" ? [["raw_meat", 1], ["wool", 2]] :
         [["raw_meat", 2], ["hide", 1]];
+      if (!drops.every(([id, qty]) => inventory.canAdd(id, qty))) {
+        showToast("Tas penuh. Kosongkan inventory sebelum berburu lagi.");
+        continue;
+      }
       const gained = [];
       for (const [id, qty] of drops) {
         const amount = inventory.add(id, qty).added;
