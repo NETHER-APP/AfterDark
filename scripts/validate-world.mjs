@@ -103,13 +103,13 @@ assert.match(rendererSource, /c\.scale\(mirror, 1\);\s*c\.rotate\(toolFacingRota
 assert.match(rendererSource, /strikeSnap > 0\.12/,
   "Swing trail must follow the actual strike phase.");
 assert.match(rendererSource, /const strikeSnap[\s\S]*const actionStrike/,
+  "Action strike state must be declared after strikeSnap to prevent runtime ReferenceError.");
 assert.match(rendererSource, /drawWildlife\(o\)/, "Animals must use the dedicated animated sprite renderer.");
 assert.match(rendererSource, /c\.rotate\(state\.heading \|\| 0\)/, "Animal sprites must face their movement direction.");
 assert.match(rendererSource, /state\.gait/, "Animal legs must animate with movement speed.");
 assert.match(read("src/world/WildlifeAI.js"), /chooseDirection\(/, "Wildlife must steer around blocked terrain.");
 assert.match(read("src/world/WildlifeAI.js"), /state\.mode = "charge"/, "Defensive wildlife must have a charge response.");
 assert.match(read("src/main.js"), /wildlifeAI\.update\([\s\S]*processEvents\(wildlifeEvents\)/, "Wildlife reactions must be processed by gameplay.");
-  "Action strike state must be declared after strikeSnap to prevent runtime ReferenceError.");
 
 assert.equal(TILE_SIZE, 16);
 assert.equal(CHUNK_SIZE, 64);
