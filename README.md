@@ -20,7 +20,7 @@ The preview is self-contained and does not require a server or external CDN.
 - Global integer tile coordinates, including negative coordinates.
 - Deterministic generation from a world seed.
 - Pinewood, Meadow, Wetland, and Highland biome families.
-- Procedural lakes, vegetation, paths, ruins, shelters, caves, and caches.
+- Procedural lakes, stream banks, moisture/elevation fields, biome-aware ground, vegetation, paths, ruins, shelters, caves, and caches.
 - Stable object IDs derived from the world seed, type, and global tile position.
 
 See [World Generation](docs/WORLD_GENERATION.md) and [Asset Register](assets/ASSET_SOURCES.md).
