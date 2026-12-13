@@ -86,7 +86,7 @@ export class WorldRenderer {
 
   drawTree(o) {
     const c = this.ctx, x = o.x, y = o.y;
-    const pine = o.type === "pine", willow = o.type === "willow", birch = o.type === "birch";
+    const pine = o.type === "pine", willow = o.type === "willow", birch = o.type === "birch", apple = o.type === "appleTree";
     const dead = o.type === "deadTree", variant = this.generator.random(o.tx, o.ty, 411);
     this.shadow(x, y, 27);
     c.fillStyle = birch ? "#b7ad8c" : "#624631";
@@ -137,7 +137,7 @@ export class WorldRenderer {
   drawObject(o) {
     const c = this.ctx, x = o.x, y = o.y;
     const v = this.generator.random(o.tx, o.ty, 402);
-    if (["pine", "oak", "birch", "willow", "deadTree"].includes(o.type)) {
+    if (["pine", "oak", "appleTree", "birch", "willow", "deadTree"].includes(o.type)) {
       this.drawTree(o);
     } else if (o.type === "bush") {
       this.shadow(x, y, 21);
@@ -146,7 +146,7 @@ export class WorldRenderer {
       c.fillStyle = v > 0.5 ? "#426b43" : "#3c6340";
       c.fillRect(x - 2, y - 11, 8, 6);
       c.fillStyle = "#789557"; c.fillRect(x - 3, y - 7, 3, 2);
-      if (v > 0.35) { c.fillStyle = "#a64f42"; c.fillRect(x + 5, y - 2, 2, 2); }
+      if (v > 0.35 || o.type === "berryBush") { c.fillStyle = "#a64f42"; c.fillRect(x + 5, y - 2, 2, 2); c.fillRect(x - 5, y - 5, 2, 2); c.fillRect(x + 1, y - 8, 2, 2); }
     } else if (o.type === "rock") {
       this.shadow(x, y, 20);
       c.fillStyle = "#515c56"; c.fillRect(x - 8, y - 3, 16, 10);
