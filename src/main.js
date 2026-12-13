@@ -1,47 +1,125 @@
 import WorldGenerator, { CHUNK_SIZE, TILE_SIZE } from "./world/WorldGenerator.js";
 import WorldRenderer from "./render/WorldRenderer.js";
 import Player from "./player/Player.js";
+import Inventory, { ITEMS } from "./inventory/Inventory.js";
+import SaveManager from "./save/SaveManager.js";
+import InventoryUI from "./ui/InventoryUI.js";
 import CameraController from "./input/CameraController.js";
 import TouchControls from "./input/TouchControls.js";
 import FullscreenController from "./ui/FullscreenController.js";
 
-const canvas = document.getElementById("world");
-const toast = document.getElementById("toast");
-const seedButton = document.getElementById("seedButton");
-const menuToggle = document.getElementById("menuToggle");
-const menuPanel = document.getElementById("menuPanel");
-const biomeLabel = document.getElementById("biomeLabel");
-const coordLabel = document.getElementById("coordLabel");
-const statusText = document.getElementById("statusText");
-const woodCount = document.getElementById("woodCount");
-const energyBar = document.getElementById("energyBar");
-const healthBar = document.getElementById("healthBar");
-const chopButton = document.getElementById("chopButton");
-const attackButton = document.getElementById("attackButton");
-const jumpButton = document.getElementById("jumpButton");
+const $ = (id) => document.getElementById(id);
+const canvas = $("world");
+const toast = $("toast");
+const seedButton = $("seedButton");
+const menuToggle = $("menuToggle");
+const menuPanel = $("menuPanel");
+const biomeLabel = $("biomeLabel");
+const coordLabel = $("coordLabel");
+const statusText = $("statusText");
+const woodCount = $("woodCount");
+const energyBar = $("energyBar");
+const healthBar = $("healthBar");
+const healthCount = $("healthCount");
+const chopButton = $("chopButton");
+const attackButton = $("attackButton");
+const jumpButton = $("jumpButton");
+const inventoryPanel = $("inventoryPanel");
+const quickSlots = Array.from(document.querySelectorAll("[data-quick-slot]"));
 
 const camera = { x: 0, y: 0, zoom: 1.45 };
 let generator = new WorldGenerator();
 const removedObjects = new Set();
 const treeHits = new Map();
 const treeTargets = new Map();
+const inventory = Inventory.starter();
 let player = new Player(generator);
+player.inventory = inventory;
 player.removedObjects = removedObjects;
+
+const saveManager = new SaveManager();
 let renderer;
 let width = 0, height = 0, dpr = 1;
-let raf = 0, lastFrame = 0, toastTimer = 0;
+let raf = 0, lastFrame = 0, toastTimer = 0, saveTimer = 0;
 let frameInterval = 1000 / 30;
-let renderRequested = true;
+let autosaveClock = 0;
+let savePending = false;
+let saveInProgress = false;
+
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1700);
+  toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1800);
 }
 
 function requestRender() {
-  renderRequested = true;
   if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
+}
+
+function markDirty() {
+  savePending = true;
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(saveNow, 1100);
+}
+
+function saveSnapshot() {
+  return {
+    seed: generator.seed,
+    player: {
+      x: player.x, y: player.y, facing: player.facing,
+      health: player.health, energy: player.energy
+    },
+    inventory: inventory.toJSON(),
+    removedObjects: [...removedObjects],
+    treeHits: [...treeHits.entries()]
+  };
+}
+
+async function saveNow() {
+  if (!savePending || saveInProgress) return;
+  savePending = false;
+  saveInProgress = true;
+  const success = await saveManager.save(saveSnapshot());
+  saveInProgress = false;
+  if (!success) showToast("Save lokal gagal. Periksa ruang penyimpanan browser.");
+  if (savePending) {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(saveNow, 400);
+  }
+}
+
+async function restoreSavedGame() {
+  const saved = await saveManager.load();
+  if (!saved || saved.version !== 1) return false;
+
+  if (typeof saved.seed === "string" && saved.seed.length <= 120) {
+    generator = new WorldGenerator(saved.seed);
+    renderer.generator = generator;
+    player.generator = generator;
+  }
+  if (saved.inventory) inventory.restore(saved.inventory);
+  if (saved.player) {
+    player.x = Number.isFinite(saved.player.x) ? saved.player.x : 0;
+    player.y = Number.isFinite(saved.player.y) ? saved.player.y : 0;
+    player.health = Math.max(0, Math.min(player.maxHealth, Number(saved.player.health) || 100));
+    player.energy = Math.max(0, Math.min(player.maxEnergy, Number(saved.player.energy) || 100));
+    player.facing = ["up","down","left","right"].includes(saved.player.facing) ? saved.player.facing : "down";
+  }
+  removedObjects.clear();
+  for (const id of Array.isArray(saved.removedObjects) ? saved.removedObjects.slice(0, 5000) : []) {
+    if (typeof id === "string") removedObjects.add(id);
+  }
+  treeHits.clear();
+  for (const entry of Array.isArray(saved.treeHits) ? saved.treeHits.slice(0, 1000) : []) {
+    if (Array.isArray(entry) && typeof entry[0] === "string") treeHits.set(entry[0], Math.max(0, Math.min(2, Number(entry[1]) || 0)));
+  }
+  player.inventory = inventory;
+  player.removedObjects = removedObjects;
+  camera.x = player.x;
+  camera.y = player.y;
+  seedButton.textContent = generator.seed;
+  return true;
 }
 
 function resize() {
@@ -72,15 +150,51 @@ function updateLocation(stats) {
 
 function updateHud() {
   energyBar.style.width = player.energy.toFixed(0) + "%";
-  woodCount.textContent = String(player.wood);
-  chopButton.disabled = player.energy < 8;
-  attackButton.disabled = player.energy < 8;
+  healthBar.style.width = player.health.toFixed(0) + "%";
+  healthCount.textContent = String(Math.round(player.health));
+  woodCount.textContent = String(inventory.count("wood"));
+  chopButton.disabled = player.energy < 8 || inventory.equipment.tool !== "axe";
+  attackButton.disabled = player.energy < 8 || !inventory.equipment.weapon;
   jumpButton.disabled = player.energy < 5;
   if (player.state === "walk") statusText.textContent = "MENJELAJAH";
   else if (player.state === "chop") statusText.textContent = "MENEBANG";
   else if (player.state === "attack") statusText.textContent = "MENYERANG";
   else if (player.state === "jump") statusText.textContent = "MELOMPAT";
-  else if (["MENJELAJAH", "MENEBANG", "MENYERANG"].includes(statusText.textContent)) statusText.textContent = "PINEWOOD CAMP";
+  else if (["MENJELAJAH", "MENEBANG", "MENYERANG", "MELOMPAT"].includes(statusText.textContent))
+    statusText.textContent = "PINEWOOD CAMP";
+}
+
+function renderQuickbar() {
+  quickSlots.forEach((button, index) => {
+    const id = inventory.quickbar[index];
+    const def = id ? ITEMS[id] : null;
+    const key = document.createElement("kbd");
+    key.textContent = String(index + 1);
+    const icon = document.createElement("span");
+    icon.textContent = def ? def.icon : "·";
+    const count = document.createElement("small");
+    count.textContent = def ? String(inventory.count(id)) : "";
+    button.replaceChildren(key, icon, count);
+    button.classList.toggle("active", index === 0);
+    button.title = def ? def.name + " × " + inventory.count(id) : "Quick slot kosong";
+  });
+}
+
+function useQuickbar(index) {
+  const result = inventory.useQuickbar(index, player);
+  showToast(result.message);
+  if (result.ok) {
+    renderQuickbar();
+    updateHud();
+    inventoryUI.render();
+    markDirty();
+  }
+}
+
+function refreshInventory() {
+  renderQuickbar();
+  updateHud();
+  markDirty();
 }
 
 function findNearbyTree() {
@@ -114,10 +228,14 @@ function findNearbyTree() {
 function triggerAction(action) {
   if (action === "jump") {
     if (!player.jump()) showToast("Energi belum cukup.");
-    requestRender();
+    markDirty();
     return;
   }
   if (action === "chop") {
+    if (inventory.equipment.tool !== "axe") {
+      showToast("Pasang Woodcutter Axe di inventory.");
+      return;
+    }
     const tree = findNearbyTree();
     if (!tree) {
       showToast("Dekati pohon untuk menebang.");
@@ -127,13 +245,17 @@ function triggerAction(action) {
     treeTargets.set(tree.id, tree);
     if (!player.startAction("chop", tree.id)) showToast("Energi belum cukup.");
     else statusText.textContent = "MENEBANG";
-    requestRender();
+    markDirty();
     return;
   }
   if (action === "attack") {
+    if (!inventory.equipment.weapon) {
+      showToast("Pasang senjata di inventory.");
+      return;
+    }
     if (!player.startAction("attack")) showToast("Energi belum cukup.");
     else statusText.textContent = "MENYERANG";
-    requestRender();
+    markDirty();
   }
 }
 
@@ -144,43 +266,52 @@ function processEvents(events) {
     if (!target || removedObjects.has(target.id)) continue;
     const hits = (treeHits.get(target.id) || 0) + 1;
     if (hits >= 3) {
+      if (!inventory.canAdd("wood", 3)) {
+        treeHits.set(target.id, 2);
+        showToast("Tas penuh. Kosongkan inventory dahulu.");
+        continue;
+      }
+      inventory.add("wood", 3);
       removedObjects.add(target.id);
       treeHits.delete(target.id);
       treeTargets.delete(target.id);
-      player.wood += 3;
       statusText.textContent = "KAYU +3";
-      showToast("Pohon tumbang · +3 kayu");
+      showToast("Pohon tumbang · +3 wood");
+      refreshInventory();
     } else {
       treeHits.set(target.id, hits);
       statusText.textContent = "POHON " + hits + "/3";
+      markDirty();
     }
-    requestRender();
   }
 }
 
+const inventoryUI = new InventoryUI(inventoryPanel, inventory, player, refreshInventory, showToast);
 renderer = new WorldRenderer(canvas, generator, updateLocation, requestRender);
 renderer.removedObjects = removedObjects;
 const cameraControls = new CameraController(canvas, camera, requestRender, { allowPan: false });
 const touchControls = new TouchControls({
-  joystick: document.getElementById("joystick"),
-  knob: document.getElementById("joystickKnob"),
-  chopButton,
-  attackButton,
-  jumpButton
+  joystick: $("joystick"),
+  knob: $("joystickKnob"),
+  chopButton, attackButton, jumpButton
 }, triggerAction);
-new FullscreenController(document.getElementById("fullScreenButton"), showToast);
+const fullscreen = new FullscreenController($("fullScreenButton"), showToast);
 
-document.getElementById("homeButton").addEventListener("click", () => {
-  camera.x = player.x;
-  camera.y = player.y;
-  camera.zoom = 1.45;
+$("inventoryButton").addEventListener("click", () => {
+  inventoryUI.toggle();
   menuPanel.hidden = true;
-  showToast("Kamera kembali ke karakter.");
-  requestRender();
 });
-document.getElementById("zoomIn").addEventListener("click", () => cameraControls.zoomBy(1.18));
-document.getElementById("zoomOut").addEventListener("click", () => cameraControls.zoomBy(1 / 1.18));
-menuToggle.addEventListener("click", () => { menuPanel.hidden = !menuPanel.hidden; });
+$("menuToggle").addEventListener("click", () => {
+  menuPanel.hidden = !menuPanel.hidden;
+  if (!menuPanel.hidden) inventoryUI.close();
+});
+$("homeButton").addEventListener("click", () => {
+  camera.x = player.x; camera.y = player.y; camera.zoom = 1.45;
+  menuPanel.hidden = true;
+  showToast("Kamera mengikuti karakter.");
+});
+$("zoomIn").addEventListener("click", () => cameraControls.zoomBy(1.18));
+$("zoomOut").addEventListener("click", () => cameraControls.zoomBy(1 / 1.18));
 
 seedButton.addEventListener("click", () => {
   const bytes = new Uint32Array(2);
@@ -189,32 +320,43 @@ seedButton.addEventListener("click", () => {
   const seed = "AD-" + bytes[0].toString(36).toUpperCase() + "-" + bytes[1].toString(36).toUpperCase();
   generator = new WorldGenerator(seed);
   player = new Player(generator);
+  player.inventory = inventory;
   player.removedObjects = removedObjects;
+  inventory.restore(Inventory.starter().toJSON());
   renderer.generator = generator;
   renderer.chunkSurfaces.clear();
-  removedObjects.clear();
-  treeHits.clear();
-  treeTargets.clear();
+  removedObjects.clear(); treeHits.clear(); treeTargets.clear();
   camera.x = 0; camera.y = 0; camera.zoom = 1.45;
   seedButton.textContent = seed;
   statusText.textContent = "PINEWOOD CAMP";
   menuPanel.hidden = true;
+  inventoryUI.player = player;
+  inventoryUI.selectedIndex = 0;
+  inventoryUI.close();
+  refreshInventory();
   showToast("World baru dibuat.");
-  requestRender();
 });
 
+quickSlots.forEach((button, index) => button.addEventListener("click", () => useQuickbar(index)));
+window.addEventListener("keydown", (event) => {
+  if (event.key === "i" || event.key === "I") {
+    if (inventoryPanel.hidden) inventoryUI.open();
+    else inventoryUI.close();
+  }
+  if (/^[1-5]$/.test(event.key) && inventoryPanel.hidden) useQuickbar(Number(event.key) - 1);
+});
+
+let autosaveDistanceX = 0, autosaveDistanceY = 0;
 function frame(now) {
   raf = 0;
   if (document.hidden) return;
-  if (lastFrame && now - lastFrame < frameInterval && !renderRequested) {
+  if (lastFrame && now - lastFrame < frameInterval) {
     raf = requestAnimationFrame(frame);
     return;
   }
   const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 1 / 30;
   lastFrame = now;
-  renderRequested = false;
-
-  const movement = touchControls.getMovement();
+  const movement = inventoryPanel.hidden ? touchControls.getMovement() : { x: 0, y: 0 };
   const events = player.update(dt, movement.x, movement.y);
   processEvents(events);
 
@@ -223,6 +365,13 @@ function frame(now) {
   camera.y += (player.y - camera.y) * follow;
   renderer.render(camera, width, height, dpr, player);
   updateHud();
+
+  autosaveClock += dt;
+  if (autosaveClock >= 8 || Math.hypot(player.x - autosaveDistanceX, player.y - autosaveDistanceY) > 48) {
+    autosaveClock = 0;
+    autosaveDistanceX = player.x; autosaveDistanceY = player.y;
+    markDirty();
+  }
   raf = requestAnimationFrame(frame);
 }
 
@@ -232,12 +381,12 @@ window.addEventListener("orientationchange", () => window.setTimeout(resize, 180
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    lastFrame = 0;
-  } else {
-    requestRender();
-  }
+    raf = 0; lastFrame = 0;
+    markDirty();
+    saveNow();
+  } else requestRender();
 });
+window.addEventListener("pagehide", () => { markDirty(); saveNow(); });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
@@ -247,5 +396,14 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   }, { once: true });
 }
 
-resize();
-requestRender();
+async function startGame() {
+  resize();
+  const restored = await restoreSavedGame();
+  inventoryUI.render();
+  renderQuickbar();
+  if (restored) showToast("Progress lokal berhasil dipulihkan.");
+  else markDirty();
+  requestRender();
+}
+
+startGame();
