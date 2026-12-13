@@ -298,9 +298,25 @@ const touchControls = new TouchControls({
 }, triggerAction);
 const fullscreen = new FullscreenController($("fullScreenButton"), showToast);
 
-$("inventoryButton").addEventListener("click", () => {
+let inventoryPointerAt = 0;
+const inventoryButton = $("inventoryButton");
+const toggleInventory = (event) => {
+  event?.preventDefault();
+  event?.stopPropagation();
   inventoryUI.toggle();
   menuPanel.hidden = true;
+};
+inventoryButton.addEventListener("pointerdown", (event) => {
+  if (event.button !== undefined && event.button !== 0) return;
+  inventoryPointerAt = performance.now();
+  toggleInventory(event);
+}, { passive: false });
+inventoryButton.addEventListener("click", (event) => {
+  if (performance.now() - inventoryPointerAt < 650) {
+    event.preventDefault();
+    return;
+  }
+  toggleInventory(event);
 });
 $("menuToggle").addEventListener("click", () => {
   menuPanel.hidden = !menuPanel.hidden;
