@@ -154,7 +154,19 @@ function tileColor(x,y,type,biome){
 }
 function startClear(x,y){return Math.hypot(x,y)<14}
 function makeObject(x,y,biome,type,extra){
-  return {x:x*TILE+TILE/2,y:y*TILE+TILE/2,tx:x,ty:y,biome,type:type,extra:extra||{}};
+  return {id:seedHash.toString(16)+':'+type+':'+x+':'+y,x:x*TILE+TILE/2,y:y*TILE+TILE/2,tx:x,ty:y,biome,type:type,extra:extra||{}};
+}
+function reservedPoiArea(x,y){
+  if(startClear(x,y))return true;
+  const ps=128,cx=floorDiv(x,ps),cy=floorDiv(y,ps);
+  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+    const gx=cx+ox,gy=cy+oy;
+    if(rand(gx,gy,301)>.28)continue;
+    const px=gx*ps+ps/2+(rand(gx,gy,302)-.5)*38;
+    const py=gy*ps+ps/2+(rand(gx,gy,303)-.5)*38;
+    if(Math.hypot(x-px,y-py)<18)return true;
+  }
+  return false;
 }
 function getChunk(cx,cy){
   const key=cx+','+cy;if(chunkCache.has(key))return chunkCache.get(key);
