@@ -268,6 +268,8 @@ export class WorldRenderer {
     const side = player.facing === "left" || player.facing === "right";
     const back = player.facing === "up";
     const mirror = player.facing === "left" ? -1 : 1;
+    const toolFacingRotation = player.facing === "up" ? Math.PI :
+      (player.facing === "left" || player.facing === "right") ? Math.PI / 2 : 0;
     const impactFlash = action && action.hit && actionProgress < 0.78;
 
     c.save();
@@ -330,6 +332,7 @@ export class WorldRenderer {
     c.save();
     c.translate(7, -11);
     if (action) {
+      c.rotate(toolFacingRotation);
       const chop = action.type === "chop";
       const windupEnd = chop ? 0.32 : 0.25;
       const strikeEnd = chop ? 0.62 : 0.58;
@@ -368,6 +371,7 @@ export class WorldRenderer {
           ? 0.24 + Math.sin(actionProgress * Math.PI) * 0.32
           : 0.3 + Math.sin(actionProgress * Math.PI) * 0.42;
         c.save();
+        c.rotate(toolFacingRotation);
         c.strokeStyle = action.type === "chop"
           ? "rgba(218,190,132," + trailAlpha + ")"
           : "rgba(207,231,218," + trailAlpha + ")";
