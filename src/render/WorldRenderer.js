@@ -181,11 +181,20 @@ export class WorldRenderer {
       c.fillRect(x - 2, y - 11, 8, 6);
       c.fillStyle = "#789557"; c.fillRect(x - 3, y - 7, 3, 2);
       if (v > 0.35 || o.type === "berryBush") { c.fillStyle = "#a64f42"; c.fillRect(x + 5, y - 2, 2, 2); c.fillRect(x - 5, y - 5, 2, 2); c.fillRect(x + 1, y - 8, 2, 2); }
-    } else if (o.type === "rock") {
+    } else if (o.type === "fiberPlant") {
+      c.fillStyle = "#45683c"; c.fillRect(x - 2, y - 1, 3, 8);
+      c.fillStyle = "#82a65b";
+      c.fillRect(x - 8, y - 8, 3, 9); c.fillRect(x - 5, y - 5, 3, 8);
+      c.fillRect(x + 3, y - 9, 3, 10); c.fillRect(x + 6, y - 5, 3, 7);
+      c.fillStyle = "#b5c47a"; c.fillRect(x - 1, y - 10, 2, 3);
+    } else if (["rock", "ironVein", "coalDeposit", "goldVein"].includes(o.type)) {
       this.shadow(x, y, 20);
-      c.fillStyle = "#515c56"; c.fillRect(x - 8, y - 3, 16, 10);
-      c.fillStyle = "#737c72"; c.fillRect(x - 5, y - 8, 11, 7);
-      c.fillStyle = "#aeb4a6"; c.fillRect(x - 4, y - 5, 3, 2);
+      c.fillStyle = o.type === "coalDeposit" ? "#303638" : "#515c56";
+      c.fillRect(x - 8, y - 3, 16, 10);
+      c.fillStyle = o.type === "coalDeposit" ? "#4a5355" : "#737c72";
+      c.fillRect(x - 5, y - 8, 11, 7);
+      c.fillStyle = o.type === "ironVein" ? "#c17c58" : o.type === "goldVein" ? "#e4bd58" : o.type === "coalDeposit" ? "#171d20" : "#aeb4a6";
+      c.fillRect(x - 4, y - 5, 3, 3); c.fillRect(x + 2, y - 2, 3, 3);
       c.fillStyle = "#414b46"; c.fillRect(x + 2, y + 1, 6, 3);
     } else if (o.type === "flower" || o.type === "grassTuft" || o.type === "fern") {
       c.fillStyle = "#78975a";
