@@ -42,7 +42,8 @@ assert.match(atlas, /width="2048" height="2048"/, "Texture atlas must use a 2048
 assert.match(atlas, /viewBox="0 0 2048 2048"/, "Texture atlas viewBox must match 2048px.");
 assert.equal((atlas.match(/<rect x=/g) || []).length, 9, "Atlas must contain nine texture panels.");
 assert.match(atlas, /width="640" height="640"/, "Each atlas panel must be 640px square.");
-assert.ok(read("src/render/WorldRenderer.js").includes("world-atlas.svg"),
+const rendererSource = read("src/render/WorldRenderer.js");
+assert.ok(rendererSource.includes("world-atlas.svg"),
   "Renderer is not wired to the 2048 texture atlas.");
 assert.ok(read("service-worker.js").includes("world-atlas.svg"),
   "Service worker must cache the atlas.");
@@ -98,4 +99,4 @@ for (const required of [
 ]) assert.ok(fs.existsSync(path.join(root, required)), "Missing project file: " + required);
 
 console.log("AFTERDARK Web validation passed.");
-console.log("Validated modular entry, 2048 atlas, fullscreen landscape config, JavaScript syntax, deterministic chunks and terrain constraints.");
+console.log("Validated modular entry, 2048 atlas, cached chunk rendering, bounded surface memory, adaptive DPR, fullscreen landscape config, deterministic chunks and terrain constraints.");
