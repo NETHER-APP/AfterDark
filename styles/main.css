@@ -124,7 +124,9 @@ button {
   border-radius: 9px;
   background: #1a281d;
   color: var(--text);
-  font: 600 14px/1 inherit;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
   cursor: pointer;
   touch-action: manipulation;
 }
