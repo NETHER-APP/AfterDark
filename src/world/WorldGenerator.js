@@ -225,20 +225,22 @@ export class WorldGenerator {
       if (this.floorDiv(x, CHUNK_SIZE) !== cx || this.floorDiv(y, CHUNK_SIZE) !== cy) continue;
       if (this.reservedPoiArea(x, y)) continue;
       const biome = this.biomeAt(x, y), ground = this.terrainAt(x, y);
-      if (ground !== "grass" && ground !== "mud") continue;
+      const rockyHighland = biome === "highland" && ground === "stone";
+      if (ground !== "grass" && ground !== "mud" && !rockyHighland) continue;
       const env = this.environmentAt(x, y);
-      const densityBase = biome === "pine" ? 0.27 : biome === "wetland" ? 0.17 : biome === "highland" ? 0.14 : 0.11;
+      const densityBase = rockyHighland ? 0.24 : biome === "pine" ? 0.27 : biome === "wetland" ? 0.17 : biome === "highland" ? 0.10 : 0.11;
       const density = densityBase * (0.72 + env.moisture * 0.55) * (ground === "mud" ? 0.72 : 1);
       const roll = this.random(gx, gy, 201);
       if (roll < density) {
         const kind = this.random(gx, gy, 202);
         let type;
-        if (biome === "highland") type = kind < 0.20 ? "ironVein" : kind < 0.27 ? "goldVein" : kind < 0.39 ? "coalDeposit" : kind < 0.57 ? "rock" : kind < 0.75 ? "pine" : kind < 0.86 ? "sheep" : "deadTree";
-        else if (biome === "wetland") type = kind < 0.18 ? "fiberPlant" : kind < 0.34 ? "berryBush" : kind < 0.43 ? "coalDeposit" : kind < 0.52 ? "bush" : kind < 0.64 ? "stump" : kind < 0.82 ? "willow" : "deadTree";
-        else if (biome === "meadow") type = kind < 0.18 ? "fiberPlant" : kind < 0.38 ? "appleTree" : kind < 0.50 ? "oak" : kind < 0.60 ? "birch" : kind < 0.70 ? "cow" : kind < 0.79 ? "sheep" : kind < 0.87 ? "pig" : kind < 0.94 ? "bush" : "rock";
-        else type = kind < 0.16 ? "fiberPlant" : kind < 0.36 ? "pine" : kind < 0.53 ? "oak" : kind < 0.65 ? "berryBush" : kind < 0.73 ? "pig" : kind < 0.84 ? "bush" : kind < 0.92 ? "rock" : "coalDeposit";
+        if (rockyHighland) type = kind < 0.34 ? "ironVein" : kind < 0.46 ? "coalDeposit" : kind < 0.51 ? "goldVein" : "rock";
+        else if (biome === "highland") type = kind < 0.42 ? "pine" : kind < 0.72 ? "sheep" : "deadTree";
+        else if (biome === "wetland") type = kind < 0.22 ? "fiberPlant" : kind < 0.42 ? "berryBush" : kind < 0.56 ? "bush" : kind < 0.70 ? "stump" : kind < 0.86 ? "willow" : "deadTree";
+        else if (biome === "meadow") type = kind < 0.18 ? "fiberPlant" : kind < 0.38 ? "appleTree" : kind < 0.50 ? "oak" : kind < 0.60 ? "birch" : kind < 0.70 ? "cow" : kind < 0.79 ? "sheep" : kind < 0.87 ? "pig" : "bush";
+        else type = kind < 0.16 ? "fiberPlant" : kind < 0.36 ? "pine" : kind < 0.53 ? "oak" : kind < 0.65 ? "berryBush" : kind < 0.73 ? "pig" : kind < 0.90 ? "bush" : "deadTree";
         objects.push(this.makeObject(x, y, biome, type));
-      } else if (roll < density + 0.075) {
+      } else if (!rockyHighland && roll < density + 0.075) {
         const detail = this.random(gx, gy, 203);
         const type = ground === "mud" && detail < 0.38 ? "fern" :
           detail < 0.24 ? "flower" : detail < 0.48 ? "grassTuft" :
