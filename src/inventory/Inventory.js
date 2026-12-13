@@ -37,7 +37,7 @@ export class Inventory {
     this.items = Array.from({ length: slots }, () => null);
     this.equipment = { tool: null, weapon: null, head: null };
     this.quickbar = ["small_potion", "berries", null, null, null];
-    this.currency = 20;
+    this.currency = 120;
     this.selected = 0;
   }
 
@@ -134,6 +134,7 @@ export class Inventory {
     if (def.effect === "both" && player.health >= player.maxHealth && player.energy >= player.maxEnergy)
       return { ok: false, message: "Kondisi masih penuh." };
     this.remove(id, 1);
+    if (this.count(id) < 1) this.quickbar = this.quickbar.map((quickId) => quickId === id ? null : quickId);
     if (def.effect === "health" || def.effect === "both")
       player.health = Math.min(player.maxHealth, player.health + def.amount);
     if (def.effect === "energy" || def.effect === "both")
