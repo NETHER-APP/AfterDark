@@ -22,16 +22,16 @@ const jumpButton = document.getElementById("jumpButton");
 
 const camera = { x: 0, y: 0, zoom: 1.45 };
 let generator = new WorldGenerator();
+const removedObjects = new Set();
+const treeHits = new Map();
+const treeTargets = new Map();
 let player = new Player(generator);
+player.removedObjects = removedObjects;
 let renderer;
 let width = 0, height = 0, dpr = 1;
 let raf = 0, lastFrame = 0, toastTimer = 0;
 let frameInterval = 1000 / 30;
 let renderRequested = true;
-const removedObjects = new Set();
-const treeHits = new Map();
-const treeTargets = new Map();
-
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
@@ -80,32 +80,35 @@ function updateHud() {
   else if (player.state === "chop") statusText.textContent = "MENEBANG";
   else if (player.state === "attack") statusText.textContent = "MENYERANG";
   else if (player.state === "jump") statusText.textContent = "MELOMPAT";
-  else if (statusText.textContent === "MENJELAJAH") statusText.textContent = "PINEWOOD CAMP";
+  else if (["MENJELAJAH", "MENEBANG", "MENYERANG"].includes(statusText.textContent)) statusText.textContent = "PINEWOOD CAMP";
 }
 
 function findNearbyTree() {
-  const tileX = Math.floor(player.x / TILE_SIZE);
-  const tileY = Math.floor(player.y / TILE_SIZE);
-  const chunkX = Math.floor(tileX / CHUNK_SIZE);
-  const chunkY = Math.floor(tileY / CHUNK_SIZE);
+  const chunkPixels = CHUNK_SIZE * TILE_SIZE;
+  const chunkX = Math.floor(player.x / chunkPixels);
+  const chunkY = Math.floor(player.y / chunkPixels);
+  const localX = player.x - chunkX * chunkPixels;
+  const localY = player.y - chunkY * chunkPixels;
+  const xs = [chunkX], ys = [chunkY];
+  if (localX < 72) xs.push(chunkX - 1);
+  if (chunkPixels - localX < 72) xs.push(chunkX + 1);
+  if (localY < 72) ys.push(chunkY - 1);
+  if (chunkPixels - localY < 72) ys.push(chunkY + 1);
   let nearest = null;
   let nearestDistance = 62;
-  for (let cy = chunkY - 1; cy <= chunkY + 1; cy++) {
-    for (let cx = chunkX - 1; cx <= chunkX + 1; cx++) {
-      const chunk = generator.getChunk(cx, cy);
-      for (const object of chunk.objects) {
-        if (!["pine", "oak", "birch", "willow", "deadTree"].includes(object.type)) continue;
-        if (removedObjects.has(object.id)) continue;
-        const distance = Math.hypot(object.x - player.x, object.y - player.y);
-        if (distance < nearestDistance) {
-          nearest = object;
-          nearestDistance = distance;
-        }
+  for (const cy of ys) for (const cx of xs) {
+    const chunk = generator.getChunk(cx, cy);
+    for (const object of chunk.objects) {
+      if (!["pine", "oak", "birch", "willow", "deadTree"].includes(object.type)) continue;
+      if (removedObjects.has(object.id)) continue;
+      const distance = Math.hypot(object.x - player.x, object.y - player.y);
+      if (distance < nearestDistance) {
+        nearest = object;
+        nearestDistance = distance;
       }
     }
   }
   return nearest;
-}
 
 function triggerAction(action) {
   if (action === "jump") {
@@ -185,6 +188,7 @@ seedButton.addEventListener("click", () => {
   const seed = "AD-" + bytes[0].toString(36).toUpperCase() + "-" + bytes[1].toString(36).toUpperCase();
   generator = new WorldGenerator(seed);
   player = new Player(generator);
+  player.removedObjects = removedObjects;
   renderer.generator = generator;
   renderer.chunkSurfaces.clear();
   removedObjects.clear();
