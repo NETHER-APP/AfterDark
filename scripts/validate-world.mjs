@@ -110,7 +110,7 @@ assert.deepEqual(Object.keys(TILE_CODES), ["grass", "path", "sand", "mud", "ston
 const seed = "AFTERDARK-VALIDATION-SEED";
 const worldA = new WorldGenerator(seed);
 const a00 = worldA.getChunk(0, 0);
-assert.ok(a00.objects.some((object) => object.type === "trader"), "Starting trader NPC must spawn near the shelter.");
+assert.ok(worldA.getChunk(0, -1).objects.some((object) => object.type === "trader"), "Starting trader NPC must spawn near the shelter.");
 const a10 = worldA.getChunk(1, 0);
 const aNeg = worldA.getChunk(-1, -1);
 const worldB = new WorldGenerator(seed);
