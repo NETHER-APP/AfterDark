@@ -249,7 +249,7 @@ export class WorldGenerator {
 
     const fixed = [
       { x: -7, y: -7, type: "cabin", name: "Pinewood Shelter" },
-      { x: 2, y: -7, type: "trader", name: "Mira · Penjelajah" },
+      { x: 2, y: -2, type: "trader", name: "Mira · Penjelajah" },
       { x: 7, y: 6, type: "campfire", name: "Starting Camp" }
     ];
     for (const poi of fixed) {
