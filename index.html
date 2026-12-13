@@ -290,15 +290,22 @@ function drawTree(o){
   }
 }
 function drawBush(o){
-  const x=o.x,y=o.y;rect(x-8,y+3,18,5,'#19281b77');
-  rect(x-8,y-5,16,8,'#263f2c');rect(x-5,y-9,11,7,'#3c6340');
-  rect(x-3,y-7,4,2,'#648a4e');
-  if(rand(o.tx,o.ty,401)>.45){rect(x+3,y-3,2,2,'#9f493f');rect(x-5,y-1,2,2,'#9f493f')}
+  const x=o.x,y=o.y,v=rand(o.tx,o.ty,402);
+  rect(x-11,y+4,23,6,'#14201988');
+  rect(x-9,y-3,18,8,'#263f2d');rect(x-6,y-8,12,8,'#34583a');
+  rect(x-2,y-11,8,6,v>.5?'#426b43':'#3c6340');
+  rect(x-7,y-5,6,4,'#52794a');rect(x+4,y-4,6,4,'#4a7145');
+  rect(x-3,y-7,3,2,'#789557');rect(x+4,y-9,2,2,'#6c8b50');
+  if(v>.35){rect(x+5,y-2,2,2,'#a64f42');rect(x-6,y-1,2,2,'#b65c48')}
+  if(v>.72)rect(x-1,y-3,2,2,'#d1b46a');
 }
 function drawRock(o){
-  const x=o.x,y=o.y;rect(x-7,y+4,15,5,'#1a271d77');
-  rect(x-6,y-4,12,9,'#565f59');rect(x-4,y-7,8,4,'#777e74');
-  rect(x-4,y-3,4,2,'#a0a397');rect(x+3,y+1,3,3,'#444e49');
+  const x=o.x,y=o.y,v=rand(o.tx,o.ty,403);
+  rect(x-10,y+5,21,6,'#111a1688');
+  rect(x-8,y-3,16,10,'#515c56');rect(x-5,y-8,11,7,'#737c72');
+  rect(x-2,y-10,6,4,'#899184');rect(x-7,y-3,7,4,'#8e9688');
+  rect(x+2,y+1,6,3,'#414b46');rect(x-4,y-5,3,2,'#b0b3a4');
+  if(v>.55){rect(x+7,y-2,3,3,'#69766d');rect(x-10,y+1,3,2,'#657168')}
 }
 function drawSmall(o){
   const x=o.x,y=o.y;
@@ -309,12 +316,18 @@ function drawSmall(o){
   else if(o.type==='fallenLog'){rect(x-8,y-2,16,6,'#654a35');rect(x-6,y-4,12,3,'#916a43');rect(x-8,y-1,3,4,'#c19a61');rect(x+5,y-1,3,4,'#c19a61');rect(x-2,y-3,2,2,'#4d392c')}
 }
 function drawCabin(o){
-  const x=o.x,y=o.y;rect(x-17,y-3,35,23,'#16231a99');
-  rect(x-15,y-19,30,26,'#513c32');rect(x-18,y-22,36,13,'#382d2a');
-  rect(x-14,y-25,28,5,'#60433a');rect(x-12,y-17,24,4,'#76503b');
-  rect(x-12,y-6,24,12,'#94744f');rect(x-4,y-7,8,13,'#3d3028');
-  rect(x-2,y-5,4,4,'#b2915d');rect(x+7,y-5,4,4,'#7d9c94');
-  rect(x-14,y+5,28,2,'#332d25');
+  const x=o.x,y=o.y;
+  // Ground footprint, timber walls, pitched roof and readable doorway.
+  rect(x-20,y+7,40,17,'#101a1488');rect(x-17,y-10,34,23,'#49372d');
+  rect(x-20,y-17,40,13,'#302a28');rect(x-16,y-23,32,8,'#49352e');
+  rect(x-12,y-26,24,4,'#654638');rect(x-16,y-14,32,4,'#75503a');
+  rect(x-14,y-8,28,18,'#96744c');rect(x-12,y-6,24,2,'#b08a59');
+  // Wall logs and corner beams.
+  for(let row=0;row<4;row++){rect(x-13,y-3+row*3,26,1,'#725337');}
+  rect(x-17,y-10,3,21,'#5a4030');rect(x+14,y-10,3,21,'#5a4030');
+  rect(x-4,y-1,8,12,'#3c2d26');rect(x-2,y+1,4,8,'#745039');
+  rect(x+7,y-3,5,5,'#78928a');rect(x+8,y-2,3,3,'#b6c9b2');
+  rect(x-15,y+11,30,2,'#352b23');
 }
 function drawCamp(o){
   const x=o.x,y=o.y;rect(x-10,y+3,21,7,'#18231b77');
@@ -323,11 +336,13 @@ function drawCamp(o){
   rect(x-8,y+5,16,2,'#3f3025');
 }
 function drawRuins(o){
-  const x=o.x,y=o.y;rect(x-17,y+5,35,9,'#1b281e88');
-  rect(x-16,y-12,7,20,'#656d62');rect(x-18,y-15,11,4,'#899084');
-  rect(x+9,y-7,7,15,'#5c655b');rect(x+7,y-10,11,4,'#888c80');
-  rect(x-6,y+1,13,5,'#777d70');rect(x-4,y-2,9,3,'#94998a');
-  rect(x-14,y-9,2,2,'#425145');
+  const x=o.x,y=o.y;
+  rect(x-20,y+8,41,10,'#111a1688');
+  rect(x-18,y-12,8,22,'#555f58');rect(x-20,y-16,12,5,'#858b7e');
+  rect(x+10,y-8,8,18,'#626b60');rect(x+8,y-12,12,5,'#8e9385');
+  rect(x-10,y+1,20,7,'#737b6c');rect(x-8,y-4,17,6,'#8b9080');
+  rect(x-15,y-8,4,4,'#394b3d');rect(x+12,y-5,3,5,'#3b4e3e');
+  rect(x-4,y-2,8,3,'#b0ad91');rect(x-18,y+9,36,2,'#414a40');
 }
 function drawCache(o){
   const x=o.x,y=o.y;rect(x-9,y+4,19,5,'#1a251c88');
