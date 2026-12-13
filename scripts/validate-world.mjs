@@ -63,7 +63,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v14/,
+assert.match(read("service-worker.js"), /afterdark-web-v15/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -164,6 +164,13 @@ const generatorSource = read("src/world/WorldGenerator.js");
 assert.ok(["appleTree", "berryBush", "sheep", "cow", "pig", "trader"].every((type) => generatorSource.includes(type)),
   "Biome food plants, trader and habitat-specific wildlife are missing.");
 assert.match(read("src/main.js"), /chopHold\.elapsed \/ 1\.5/, "Chopping must require a 1.5-second hold.");
+assert.match(read("src/main.js"), /player\.startChopSwing\(\)/, "Axe swing animation must run during the hold.");
+assert.match(read("src/player/Player.js"), /startChopSwing\(\)/, "Player must expose a repeatable chop swing.");
+assert.match(read("src/ui/NPCDialog.js"), /Perbaiki shelter/, "Shelter repair action is missing.");
+assert.match(read("src/ui/NPCDialog.js"), /Perluas ruangan/, "Shelter expansion action is missing.");
+assert.match(read("src/ui/NPCDialog.js"), /rainCollector/, "Shelter facilities are missing.");
+assert.match(read("index.html"), /class="npc-bubble"/, "Mira dialogue must use an inline speech bubble.");
+assert.doesNotMatch(read("index.html"), /aria-modal="true"/, "Mira dialogue must not block the game as a modal.");
 assert.match(read("src/main.js"), /classList\.add\("is-holding"\)/, "Chop button must visibly enter hold state.");
 assert.match(read("src/main.js"), /Math\.round\(progress \* 100\)/, "Chop button must show live hold progress.");
 assert.match(read("styles/main.css"), /conic-gradient\(from -90deg/, "Chop button must render a circular radial progress ring.");
@@ -173,7 +180,9 @@ assert.match(read("src/input/TouchControls.js"), /pointerup/, "Chop button must 
 assert.match(read("src/main.js"), /gatheredObjects\.add\(plant\.id\)/,
   "Fruit and plant gathering must be a separate interaction.");
 assert.match(read("src/main.js"), /npcDialog\.open\(\)/,
-  "Trader interaction must open the dialogue panel.");
+  "Trader interaction must open the dialogue bubble.");
+assert.match(read("src/main.js"), /shelterCondition/, "Shelter condition must be persisted.");
+assert.match(read("src/main.js"), /shelterExpansion/, "Shelter expansion must be persisted.");
 assert.match(read("src/player/Player.js"), /Stamina is restored by eating/, "Stamina must be food-driven.");
 const bagUpgrade = Inventory.starter();
 bagUpgrade.currency = 100;
