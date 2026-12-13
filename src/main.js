@@ -109,6 +109,7 @@ function findNearbyTree() {
     }
   }
   return nearest;
+}
 
 function triggerAction(action) {
   if (action === "jump") {
