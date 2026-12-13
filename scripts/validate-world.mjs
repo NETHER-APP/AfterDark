@@ -170,6 +170,7 @@ assert.match(read("src/ui/NPCDialog.js"), /Perbaiki shelter/, "Shelter repair ac
 assert.match(read("src/ui/NPCDialog.js"), /Perluas ruangan/, "Shelter expansion action is missing.");
 assert.match(read("src/ui/NPCDialog.js"), /rainCollector/, "Shelter facilities are missing.");
 assert.match(read("src/render/WorldRenderer.js"), /this\.shelterExpansion/, "Shelter expansion must be visible in the world.");
+assert.match(read("src/render/WorldRenderer.js"), /shelterFacilities/, "Shelter facilities must be visible in the world.");
 assert.match(read("index.html"), /class="npc-bubble"/, "Mira dialogue must use an inline speech bubble.");
 assert.doesNotMatch(read("index.html"), /<section id="npcDialog"[^>]*aria-modal="true"/, "Mira dialogue must not block the game as a modal.");
 assert.match(read("src/main.js"), /classList\.add\("is-holding"\)/, "Chop button must visibly enter hold state.");
