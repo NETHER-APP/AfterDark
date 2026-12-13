@@ -96,6 +96,7 @@ async function restoreSavedGame() {
   if (typeof saved.seed === "string" && saved.seed.length <= 120) {
     generator = new WorldGenerator(saved.seed);
     renderer.generator = generator;
+    renderer.chunkSurfaces.clear();
     player.generator = generator;
   }
   if (saved.inventory) inventory.restore(saved.inventory);
