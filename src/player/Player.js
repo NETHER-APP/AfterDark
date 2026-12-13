@@ -15,9 +15,11 @@ export class Player {
     this.action = null;
     this.jumpTime = 0;
     this.jumpDuration = 0.48;
+    this.health = 100;
+    this.maxHealth = 100;
     this.energy = 100;
     this.maxEnergy = 100;
-    this.wood = 0;
+    this.inventory = null;
   }
 
   setFacing(dx, dy) {
@@ -89,7 +91,7 @@ export class Player {
     const speed = 88;
     const dx = moveX * speed * dt;
     const dy = moveY * speed * dt;
-    if (!this.action && Math.abs(moveX) + Math.abs(moveY) > 0.04) {
+    if (!this.action && this.jumpTime <= 0 && Math.abs(moveX) + Math.abs(moveY) > 0.04) {
       this.setFacing(moveX, moveY);
       if (this.canStandAt(this.x + dx, this.y)) this.x += dx;
       if (this.canStandAt(this.x, this.y + dy)) this.y += dy;
@@ -106,6 +108,7 @@ export class Player {
 
   startAction(type, targetId = null) {
     if (this.action || this.energy < 8) return false;
+    if (type === "chop" && this.inventory?.equipment?.tool !== "axe") return false;
     if (type !== "chop" && type !== "attack") return false;
     this.action = { type, targetId, time: 0, hit: false };
     this.energy = Math.max(0, this.energy - 8);
