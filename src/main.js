@@ -1,4 +1,5 @@
 import WorldGenerator, { CHUNK_SIZE, TILE_SIZE } from "./world/WorldGenerator.js";
+import WildlifeAI from "./world/WildlifeAI.js";
 import WorldRenderer from "./render/WorldRenderer.js";
 import Player from "./player/Player.js";
 import Inventory, { ITEMS } from "./inventory/Inventory.js";
@@ -44,6 +45,10 @@ let shelterCondition = 72;
 let shelterExpansion = 0;
 let shelterFacilities = { storage: false, workbench: false, rainCollector: false };
 const chopHold = { active: false, elapsed: 0, target: null };
+const activityHold = { active: false, elapsed: 0, target: null, kind: null, duration: 0 };
+const animalHealth = new Map();
+const animalTargets = new Map();
+const wildlifeAI = new WildlifeAI();
 const inventory = Inventory.starter();
 let player = new Player(generator);
 player.inventory = inventory;
@@ -286,6 +291,69 @@ function findNearbyObject(types, maxDistance = 58) {
   return nearest;
 }
 
+function stopTimedActivity() {
+  activityHold.active = false;
+  activityHold.elapsed = 0;
+  activityHold.target = null;
+  activityHold.kind = null;
+  activityHold.duration = 0;
+  chopButton.style.setProperty("--hold-progress", "0");
+  chopButton.classList.remove("is-holding");
+  if (chopLabel) chopLabel.textContent = "CHOP";
+}
+
+function beginTimedActivity(target, kind, duration) {
+  if (!target || player.action || player.energy < 3) {
+    showToast(player.energy < 3 ? "Stamina belum cukup." : "Tunggu aksi selesai dahulu.");
+    return false;
+  }
+  player.setFacing(target.x - player.x, target.y - player.y);
+  player.energy = Math.max(0, player.energy - 3);
+  activityHold.active = true;
+  activityHold.elapsed = 0;
+  activityHold.target = target;
+  activityHold.kind = kind;
+  activityHold.duration = duration;
+  chopButton.classList.add("is-holding");
+  chopButton.style.setProperty("--hold-progress", "0");
+  if (chopLabel) chopLabel.textContent = "HOLD 0%";
+  updateHud();
+  markDirty();
+  showToast(kind === "mine" ? "Tahan untuk menambang…" : "Tahan untuk mengumpulkan…");
+  return true;
+}
+
+function finishTimedActivity() {
+  const { target, kind } = activityHold;
+  stopTimedActivity();
+  if (!target || removedObjects.has(target.id) ||
+      Math.hypot(target.x - player.x, target.y - player.y) > 72) {
+    showToast("Aksi dibatalkan: objek terlalu jauh.");
+    return;
+  }
+  let drops = [];
+  if (kind === "fiber") drops = [["fiber", 3]];
+  else if (kind === "fruit") {
+    const itemId = target.type === "appleTree" ? "apple" : target.type === "mushroom" ? "mushroom" : "berries";
+    drops = [[itemId, target.type === "mushroom" ? 1 : 3]];
+  } else if (kind === "mine") {
+    drops = target.type === "ironVein" ? [["iron_ore", 2]] :
+      target.type === "goldVein" ? [["gold_ore", 1]] :
+      target.type === "coalDeposit" ? [["coal", 2]] : [["stone", 3]];
+  }
+  if (!drops.every(([id, qty]) => inventory.canAdd(id, qty))) {
+    showToast("Tas penuh. Kosongkan inventory dahulu.");
+    return;
+  }
+  for (const [id, qty] of drops) inventory.add(id, qty);
+  if (kind === "fruit") gatheredObjects.add(target.id);
+  else removedObjects.add(target.id);
+  showToast((kind === "mine" ? "Material ditambang" : kind === "fiber" ? "Serat dikumpulkan" : "Hasil petikan") +
+    " · " + drops.map(([id, qty]) => "+" + qty + " " + ITEMS[id].name).join(" · "));
+  refreshInventory();
+  markDirty();
+}
+
 function stopChopHold() {
   chopHold.active = false;
   chopHold.elapsed = 0;
@@ -296,54 +364,27 @@ function stopChopHold() {
 }
 
 function triggerAction(action) {
-  if (action === "chopEnd") { stopChopHold(); return; }
+  if (action === "chopEnd") { stopChopHold(); stopTimedActivity(); return; }
   if (action === "chopStart") {
     const trader = findNearbyObject(["trader"], 54);
     if (trader) { npcDialog.open(); stopChopHold(); return; }
     const fiberPatch = findNearbyObject(["fiberPlant"], 58);
-    if (fiberPatch) {
-      const amount = inventory.add("fiber", 3).added;
-      if (amount > 0) {
-        removedObjects.add(fiberPatch.id);
-        showToast("Serat tanaman dikumpulkan · +" + amount + " fiber");
-        refreshInventory();
-      } else showToast("Tas penuh. Kosongkan inventory dahulu.");
-      return;
-    }
+    if (fiberPatch) { beginTimedActivity(fiberPatch, "fiber", 2.8); return; }
     const deposit = findNearbyObject(["rock", "ironVein", "coalDeposit", "goldVein"], 58);
     if (deposit) {
       if (inventory.equipment.tool !== "pickaxe") {
         showToast("Pasang Stone Pickaxe untuk menambang material.");
         return;
       }
-      const drops = deposit.type === "ironVein" ? [["iron_ore", 2]] :
-        deposit.type === "goldVein" ? [["gold_ore", 1]] :
-        deposit.type === "coalDeposit" ? [["coal", 2]] : [["stone", 3]];
-      if (!drops.every(([id, qty]) => inventory.canAdd(id, qty))) {
-        showToast("Tas penuh. Kosongkan inventory dahulu.");
-        return;
-      }
-      for (const [id, qty] of drops) inventory.add(id, qty);
-      removedObjects.add(deposit.id);
-      showToast("Material ditambang · " + drops.map(([id, qty]) => "+" + qty + " " + ITEMS[id].name).join(" · "));
-      refreshInventory();
+      const duration = deposit.type === "goldVein" ? 7 : deposit.type === "ironVein" ? 5.5 :
+        deposit.type === "coalDeposit" ? 4.2 : 3.2;
+      beginTimedActivity(deposit, "mine", duration);
       return;
     }
     const plant = findNearbyObject(["appleTree", "berryBush", "mushroom"], 58);
     if (plant) {
-      if (gatheredObjects.has(plant.id)) {
-        showToast("Tanaman ini belum berbuah lagi.");
-        return;
-      }
-      const itemId = plant.type === "appleTree" ? "apple" : plant.type === "mushroom" ? "mushroom" : "berries";
-      const amount = plant.type === "appleTree" ? 3 : plant.type === "berryBush" ? 3 : 1;
-      const added = inventory.add(itemId, amount).added;
-      if (added > 0) {
-        gatheredObjects.add(plant.id);
-        if (plant.type !== "appleTree") removedObjects.add(plant.id);
-        showToast((plant.type === "appleTree" ? "Apel dipetik" : plant.type === "mushroom" ? "Jamur dikumpulkan" : "Buah liar dipetik") + " · +" + added);
-        refreshInventory();
-      } else showToast("Tas penuh. Kosongkan inventory dahulu.");
+      if (gatheredObjects.has(plant.id)) { showToast("Tanaman ini belum berbuah lagi."); return; }
+      beginTimedActivity(plant, "fruit", plant.type === "appleTree" ? 3.2 : plant.type === "berryBush" ? 2.5 : 2);
       return;
     }
     const tree = findNearbyTree();
@@ -377,9 +418,14 @@ function triggerAction(action) {
   if (action === "attack") {
     if (!inventory.equipment.weapon) { showToast("Pasang perlengkapan pertahanan di inventory."); return; }
     const animal = findNearbyObject(["pig", "cow", "sheep"], 62);
-    if (animal) player.setFacing(animal.x - player.x, animal.y - player.y);
+    if (animal) {
+      player.setFacing(animal.x - player.x, animal.y - player.y);
+      animalTargets.set(animal.id, animal);
+      if (!animalHealth.has(animal.id)) animalHealth.set(animal.id, animal.type === "cow" ? 4 : 3);
+      wildlifeAI.startle(animal, player);
+    }
     if (!player.startAction("attack", animal?.id || null)) showToast("Stamina belum cukup.");
-    else if (animal) showToast("Memburu " + animal.type + "…");
+    else if (animal) showToast("Hewan waspada dan mencoba kabur. Kejar dengan hati-hati.");
     markDirty();
   }
 }
@@ -399,23 +445,32 @@ function processEvents(events) {
       refreshInventory();
       markDirty();
     } else if (event.type === "attack" && event.targetId) {
-      const animal = findNearbyObject(["pig", "cow", "sheep"], 90);
-      const target = animal?.id === event.targetId ? animal : null;
+      const target = animalTargets.get(event.targetId);
       if (!target || removedObjects.has(target.id)) continue;
-      removedObjects.add(target.id);
+      const remaining = Math.max(0, (animalHealth.get(target.id) ?? (target.type === "cow" ? 4 : 3)) - 1);
+      animalHealth.set(target.id, remaining);
+      wildlifeAI.startle(target, player);
+      if (remaining > 0) {
+        showToast(target.type + " berhasil menghindar · ketahanan tersisa " + remaining);
+        continue;
+      }
       const drops = target.type === "cow" ? [["raw_meat", 2], ["milk", 1]] :
         target.type === "sheep" ? [["raw_meat", 1], ["wool", 2]] :
         [["raw_meat", 2], ["hide", 1]];
       if (!drops.every(([id, qty]) => inventory.canAdd(id, qty))) {
-        showToast("Tas penuh. Kosongkan inventory sebelum berburu lagi.");
+        animalHealth.set(target.id, 1);
+        showToast("Tas penuh. Hewan lolos; kosongkan inventory dahulu.");
         continue;
       }
+      removedObjects.add(target.id);
+      animalTargets.delete(target.id);
+      animalHealth.delete(target.id);
       const gained = [];
       for (const [id, qty] of drops) {
         const amount = inventory.add(id, qty).added;
         if (amount) gained.push("+" + amount + " " + ITEMS[id].name);
       }
-      showToast("Hasil buruan: " + (gained.join(" · ") || "tas penuh"));
+      showToast("Hasil buruan: " + gained.join(" · "));
       refreshInventory();
       markDirty();
     }
@@ -532,6 +587,15 @@ function frame(now) {
   }
   const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 1 / 30;
   lastFrame = now;
+  if (activityHold.active) {
+    activityHold.elapsed += dt;
+    const progress = Math.min(1, activityHold.elapsed / activityHold.duration);
+    if (!player.action) player.startChopSwing();
+    chopButton.style.setProperty("--hold-progress", String(progress));
+    if (chopLabel) chopLabel.textContent = "HOLD " + Math.round(progress * 100) + "%";
+    if (!activityHold.target || removedObjects.has(activityHold.target.id)) stopTimedActivity();
+    else if (activityHold.elapsed >= activityHold.duration) finishTimedActivity();
+  }
   if (chopHold.active) {
     chopHold.elapsed += dt;
     const progress = Math.min(1, chopHold.elapsed / 1.5);
@@ -553,20 +617,22 @@ function frame(now) {
       }
     }
   }
-  const movement = inventoryPanel.hidden && npcRoot.hidden && !chopHold.active
+  const movement = inventoryPanel.hidden && npcRoot.hidden && !chopHold.active && !activityHold.active
     ? touchControls.getMovement() : { x: 0, y: 0 };
   const events = player.update(dt, movement.x, movement.y);
   processEvents(events);
+  wildlifeAI.update(generator, player, dt, removedObjects);
 
   const follow = Math.min(1, dt * 8);
   camera.x += (player.x - camera.x) * follow;
   camera.y += (player.y - camera.y) * follow;
   renderer.render(camera, width, height, dpr, player);
   const nearbyTrader = findNearbyObject(["trader"], 54);
-  const nearbyPlant = findNearbyObject(["appleTree", "berryBush", "mushroom"], 58);
+  const nearbyPlant = findNearbyObject(["appleTree", "berryBush", "mushroom", "fiberPlant"], 58);
+  const nearbyDeposit = findNearbyObject(["rock", "ironVein", "coalDeposit", "goldVein"], 58);
   const nearbyTree = findNearbyTree();
-  if (!chopHold.active && chopLabel) chopLabel.textContent =
-    nearbyTrader ? "TALK" : nearbyPlant ? "GATHER" : nearbyTree ? "HOLD" : "CHOP";
+  if (!chopHold.active && !activityHold.active && chopLabel) chopLabel.textContent =
+    nearbyTrader ? "TALK" : nearbyDeposit ? "MINE" : nearbyPlant ? "GATHER" : nearbyTree ? "HOLD" : "CHOP";
   updateHud();
 
   autosaveClock += dt;
@@ -593,7 +659,7 @@ window.addEventListener("pagehide", () => { markDirty(); saveNow(); });
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js?v=16", {
+    navigator.serviceWorker.register("./service-worker.js?v=17", {
       updateViaCache: "none"
     }).then((registration) => registration.update()).catch((error) => {
       console.warn("Service worker gagal diperbarui:", error);
