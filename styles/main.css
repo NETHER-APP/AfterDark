@@ -327,3 +327,60 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .inventory-footer { gap: 6px; font-size: 6px; }
   .inventory-footer button { font-size: 6px; padding: 0 5px; }
 }
+
+
+/* HUD refresh and touch-safe inventory layer */
+.hud { z-index: 7; align-items: flex-start; gap: 10px; }
+.hud-left, .hud-right { gap: 8px; }
+.survival-panel {
+  min-width: 190px; padding: 8px 11px 9px; border-radius: 13px;
+  background: linear-gradient(145deg, rgba(16,27,20,.92), rgba(8,16,11,.84));
+  border-color: rgba(206,226,190,.24);
+}
+.panel-heading strong { font-size: 10px; letter-spacing: .2em; }
+.panel-heading span { color: #c4d3b7; }
+.meter-row { height: 9px; margin-top: 6px; }
+.meter-row > span { width: 48px; font-size: 8px; }
+.meter-row > b { font-size: 9px; }
+.location-chip {
+  min-height: 42px; padding: 7px 12px; border-radius: 13px;
+  background: linear-gradient(145deg, rgba(16,27,20,.92), rgba(8,16,11,.84));
+}
+.location-chip strong { font-size: 10px; }
+.location-chip small { font-size: 9px; }
+.icon-button {
+  position: relative; z-index: 9; width: 46px; height: 42px;
+  display: inline-flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 1px; border-radius: 13px;
+  border-color: rgba(206,226,190,.25); background: rgba(11,20,14,.96);
+  box-shadow: 0 6px 20px rgba(0,0,0,.28); pointer-events: auto;
+  touch-action: manipulation; user-select: none; cursor: pointer;
+}
+.icon-button:active { transform: scale(.95); }
+.inventory-open {
+  color: var(--accent); border-color: rgba(193,220,145,.48);
+  background: linear-gradient(145deg, rgba(61,83,45,.98), rgba(18,33,22,.98));
+}
+.inventory-open > span { font-size: 18px; line-height: 1; }
+.inventory-open > small {
+  font: 700 6px ui-monospace, monospace; letter-spacing: .16em; line-height: 1;
+}
+#menuToggle { font-size: 17px; }
+.inventory-overlay { z-index: 20; pointer-events: auto; }
+.inventory-window, .inventory-window button { pointer-events: auto; touch-action: manipulation; }
+.inventory-overlay[hidden] { display: none !important; }
+.inventory-header-right > button, .inventory-tabs button, .inventory-slot,
+.item-actions button, .recipe-row button, .inventory-footer button {
+  min-height: 36px; -webkit-tap-highlight-color: transparent;
+}
+.inventory-slot { min-height: 48px; }
+@media (max-width: 700px) and (orientation: landscape) {
+  .survival-panel { min-width: 164px; }
+  .location-chip { min-height: 40px; }
+  .icon-button { width: 43px; height: 40px; }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  .survival-panel { min-width: 150px; padding: 6px 8px; }
+  .location-chip { min-height: 36px; }
+  .icon-button { width: 40px; height: 36px; }
+}
