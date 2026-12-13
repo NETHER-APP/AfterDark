@@ -95,7 +95,8 @@ assert.match(rendererSource, /c\.scale\(mirror, 1\);\s*c\.rotate\(toolFacingRota
   "Held tool rendering must cancel the character mirror before directional rotation.");
 assert.match(rendererSource, /strikeSnap > 0\.12/,
   "Swing trail must follow the actual strike phase.");
-assert.match(rendererSource, /const strikeSnap[\\s\\S]*const actionStrike/,\n  "Action strike state must be declared after strikeSnap to prevent runtime ReferenceError.");
+assert.match(rendererSource, /const strikeSnap[\\s\\S]*const actionStrike/,
+  "Action strike state must be declared after strikeSnap to prevent runtime ReferenceError.");
 
 assert.equal(TILE_SIZE, 16);
 assert.equal(CHUNK_SIZE, 64);
