@@ -19,9 +19,21 @@ export class TouchControls {
   bind(button, action) {
     button.addEventListener("pointerdown", (event) => {
       event.preventDefault();
+      if (event.button !== undefined && event.button !== 0) return;
       button.setPointerCapture?.(event.pointerId);
-      this.onAction(action);
+      this.onAction(action === "chop" ? "chopStart" : action);
     });
+    if (action === "chop") {
+      const release = (event) => {
+        if (event.pointerId !== undefined && button.hasPointerCapture?.(event.pointerId)) {
+          button.releasePointerCapture?.(event.pointerId);
+        }
+        this.onAction("chopEnd");
+      };
+      button.addEventListener("pointerup", release);
+      button.addEventListener("pointercancel", release);
+      button.addEventListener("lostpointercapture", () => this.onAction("chopEnd"));
+    }
   }
 
   bindJoystick() {
