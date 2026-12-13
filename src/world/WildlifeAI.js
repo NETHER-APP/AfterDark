@@ -139,7 +139,7 @@ export class WildlifeAI {
         state.targetHeading = lerpAngle(state.targetHeading, Math.atan2(player.y - state.y, player.x - state.x), dt * 1.8);
         if (distance < 25 && state.cooldown <= 0) {
           state.cooldown = 1.4;
-          events.push({ type: "wildlifeCharge", animal: object.type });
+          events.push({ type: "wildlifeCharge", animal: object.type, x: state.x, y: state.y });
         }
         if (state.chargeTime <= 0) {
           state.mode = "recover";
