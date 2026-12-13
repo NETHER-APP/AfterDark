@@ -21,6 +21,8 @@ const woodCount = $("woodCount");
 const energyBar = $("energyBar");
 const healthBar = $("healthBar");
 const healthCount = $("healthCount");
+const energyCount = $("energyCount");
+const survivalPanel = $("survivalPanel");
 const chopButton = $("chopButton");
 const attackButton = $("attackButton");
 const jumpButton = $("jumpButton");
@@ -150,9 +152,14 @@ function updateLocation(stats) {
 }
 
 function updateHud() {
-  energyBar.style.width = player.energy.toFixed(0) + "%";
-  healthBar.style.width = player.health.toFixed(0) + "%";
-  healthCount.textContent = String(Math.round(player.health));
+  const health = Math.max(0, Math.min(100, player.health));
+  const energy = Math.max(0, Math.min(100, player.energy));
+  energyBar.style.width = energy.toFixed(1) + "%";
+  healthBar.style.width = health.toFixed(1) + "%";
+  healthCount.textContent = String(Math.round(health));
+  energyCount.textContent = String(Math.round(energy));
+  survivalPanel.classList.toggle("health-critical", health <= 25);
+  survivalPanel.classList.toggle("energy-low", energy <= 20);
   woodCount.textContent = String(inventory.count("wood"));
   chopButton.disabled = player.energy < 8 || inventory.equipment.tool !== "axe";
   attackButton.disabled = player.energy < 8 || !inventory.equipment.weapon;
