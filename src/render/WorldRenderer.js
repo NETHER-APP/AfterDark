@@ -228,6 +228,21 @@ export class WorldRenderer {
           c.fillStyle = "#4c684e"; c.fillRect(x - 24, y + 16, 4, 6); c.fillRect(x + 20, y + 16, 4, 6);
         }
       }
+      if (o.type === "cabin" && (this.shelterExpansion || 0) > 0) {
+        c.fillStyle = "#49372d"; c.fillRect(x + 14, y - 5, 18, 18);
+        c.fillStyle = "#96744c"; c.fillRect(x + 17, y - 3, 13, 14);
+        c.fillStyle = "#302a28"; c.fillRect(x + 12, y - 9, 22, 6);
+        c.fillStyle = "#725337"; c.fillRect(x + 18, y + 2, 3, 8);
+        if (this.shelterExpansion >= 2) {
+          c.fillStyle = "#49372d"; c.fillRect(x - 32, y - 3, 16, 16);
+          c.fillStyle = "#96744c"; c.fillRect(x - 29, y - 1, 12, 11);
+          c.fillStyle = "#302a28"; c.fillRect(x - 34, y - 7, 20, 6);
+        }
+      }
+      if (o.type === "cabin" && (this.shelterCondition ?? 100) < 45) {
+        c.fillStyle = "#49372d"; c.fillRect(x - 12, y - 20, 7, 2);
+        c.fillRect(x + 7, y + 7, 6, 2);
+      }
     } else if (o.type === "campfire") {
       this.shadow(x, y, 21);
       c.fillStyle = "#6f5239"; c.fillRect(x - 7, y - 2, 14, 4);
