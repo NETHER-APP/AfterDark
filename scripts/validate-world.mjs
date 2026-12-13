@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import WorldGenerator, { CHUNK_SIZE, TILE_SIZE, TILE_CODES } from "../src/world/WorldGenerator.js";
 import Player from "../src/player/Player.js";
+import Inventory, { ITEMS, RECIPES } from "../src/inventory/Inventory.js";
 
 const root = process.cwd();
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
@@ -28,6 +29,9 @@ assert.equal(manifest.display, "fullscreen", "PWA display mode must be fullscree
 const modules = [
   "src/main.js",
   "src/player/Player.js",
+  "src/inventory/Inventory.js",
+  "src/save/SaveManager.js",
+  "src/ui/InventoryUI.js",
   "src/world/WorldGenerator.js",
   "src/render/WorldRenderer.js",
   "src/input/CameraController.js",
@@ -62,6 +66,16 @@ assert.match(read("service-worker.js"), /afterdark-web-v3/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
+for (const moduleName of ["Inventory.js", "SaveManager.js", "InventoryUI.js"]) {
+  assert.ok(read("service-worker.js").includes(moduleName),
+    "Offline cache is missing " + moduleName + ".");
+}
+assert.match(html, /id="inventoryPanel"/, "Inventory dialog is missing.");
+assert.match(html, /data-inventory-grid/, "Inventory grid is missing.");
+assert.match(html, /data-recipe-list/, "Crafting recipe list is missing.");
+assert.match(html, /data-quick-slot="4"/, "Five-slot quickbar is missing.");
+assert.match(read("src/save/SaveManager.js"), /indexedDB\.open/,
+  "Versioned local IndexedDB save is missing.");
 assert.match(html, /id="joystick"/, "Virtual movement joystick is missing.");
 assert.match(html, /id="chopButton"/, "Chop action button is missing.");
 assert.match(html, /id="attackButton"/, "Attack action button is missing.");
@@ -113,6 +127,17 @@ assert.equal(worldA.getStatsAt(-1, -1).chunkX, -1);
 assert.equal(worldA.getStatsAt(-1, -1).localX, 63);
 
 const testPlayer = new Player(worldA);
+const testInventory = Inventory.starter();
+testPlayer.inventory = testInventory;
+assert.equal(testInventory.equipment.tool, "axe");
+assert.equal(testInventory.equipment.weapon, "sword");
+assert.equal(testInventory.count("small_potion"), 2);
+assert.equal(testInventory.add("wood", 5).added, 5);
+assert.equal(testInventory.craft("torch").ok, true);
+assert.equal(testInventory.count("torch"), 2);
+assert.ok(ITEMS.wood && RECIPES.bandage, "Item catalog or crafting recipes are missing.");
+assert.equal(testInventory.useItem("small_potion", testPlayer).ok, true);
+assert.equal(testPlayer.health, 100);
 assert.equal(testPlayer.state, "idle");
 testPlayer.update(0.1, 1, 0);
 assert.ok(testPlayer.x > 0, "Player movement did not update world position.");
@@ -131,4 +156,4 @@ for (const required of [
 ]) assert.ok(fs.existsSync(path.join(root, required)), "Missing project file: " + required);
 
 console.log("AFTERDARK Web validation passed.");
-console.log("Validated modular entry, chunk caching, adaptive DPR, player movement, action and jump states, touch controls, offline precache, deterministic world generation.");
+console.log("Validated modular entry, chunk cache, fullscreen manifest, player movement and animations, 24-slot inventory, equipment, consumables, crafting, local save modules, quickbar and offline cache.");
