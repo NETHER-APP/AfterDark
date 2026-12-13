@@ -1,4 +1,4 @@
-import { TILE_SIZE, CHUNK_SIZE } from "../world/WorldGenerator.js";
+import { TILE_SIZE, CHUNK_SIZE, CHUNK_PIXELS } from "../world/WorldGenerator.js";
 
 const ATLAS_FILE = "../../assets/textures/world-atlas.svg";
 const CELL_SIZE = 640;
@@ -23,6 +23,8 @@ export class WorldRenderer {
     this.onFrame = onFrame;
     this.onAssetsReady = onAssetsReady;
     this.textures = new Map();
+    this.chunkSurfaces = new Map();
+    this.maxCachedSurfaces = 48;
     this.frame = 0;
     this.loadTextureAtlas();
   }
@@ -44,6 +46,7 @@ export class WorldRenderer {
         );
         this.textures.set(key, this.ctx.createPattern(texture, "repeat"));
       }
+      this.chunkSurfaces.clear();
       this.onAssetsReady();
     };
     image.onerror = () => console.warn("AFTERDARK texture atlas failed to load.");
@@ -55,8 +58,8 @@ export class WorldRenderer {
     return ["grass-pine", "path", "sand", "mud", "stone", "water"][tileType] || "grass-pine";
   }
 
-  drawTile(tileX, tileY, tileCode) {
-    const ctx = this.ctx;
+  drawTile(tileX, tileY, tileCode, target = this.ctx) {
+    const ctx = target;
     const biome = this.generator.biomeAt(tileX, tileY);
     const wx = tileX * TILE_SIZE, wy = tileY * TILE_SIZE;
     const pattern = this.textures.get(this.textureKey(tileCode, biome));
@@ -204,6 +207,41 @@ export class WorldRenderer {
     }
   }
 
+  createChunkSurface(chunk) {
+    const key = chunk.cx + "," + chunk.cy;
+    const cached = this.chunkSurfaces.get(key);
+    if (cached) {
+      this.chunkSurfaces.delete(key);
+      this.chunkSurfaces.set(key, cached);
+      return cached;
+    }
+
+    const surface = typeof OffscreenCanvas !== "undefined"
+      ? new OffscreenCanvas(CHUNK_PIXELS, CHUNK_PIXELS)
+      : document.createElement("canvas");
+    surface.width = CHUNK_PIXELS;
+    surface.height = CHUNK_PIXELS;
+    const context = surface.getContext("2d", { alpha: false });
+    context.imageSmoothingEnabled = false;
+    const originX = chunk.cx * CHUNK_PIXELS;
+    const originY = chunk.cy * CHUNK_PIXELS;
+    context.setTransform(1, 0, 0, 1, -originX, -originY);
+    for (let y = 0; y < CHUNK_SIZE; y++) {
+      const worldY = chunk.cy * CHUNK_SIZE + y;
+      const row = y * CHUNK_SIZE;
+      for (let x = 0; x < CHUNK_SIZE; x++) {
+        const worldX = chunk.cx * CHUNK_SIZE + x;
+        this.drawTile(worldX, worldY, chunk.tiles[row + x], context);
+      }
+    }
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    this.chunkSurfaces.set(key, surface);
+    while (this.chunkSurfaces.size > this.maxCachedSurfaces) {
+      this.chunkSurfaces.delete(this.chunkSurfaces.keys().next().value);
+    }
+    return surface;
+  }
+
   render(camera, width, height, dpr = 1) {
     const ctx = this.ctx;
     if (!width || !height) return;
@@ -221,18 +259,16 @@ export class WorldRenderer {
     const maxTX = Math.ceil((camera.x + halfW) / TILE_SIZE) + 2;
     const minTY = Math.floor((camera.y - halfH) / TILE_SIZE) - 2;
     const maxTY = Math.ceil((camera.y + halfH) / TILE_SIZE) + 2;
-    const minCX = Math.floor(minTX / CHUNK_SIZE) - 1, maxCX = Math.floor(maxTX / CHUNK_SIZE) + 1;
-    const minCY = Math.floor(minTY / CHUNK_SIZE) - 1, maxCY = Math.floor(maxTY / CHUNK_SIZE) + 1;
+    const minCX = Math.floor(minTX / CHUNK_SIZE), maxCX = Math.floor(maxTX / CHUNK_SIZE);
+    const minCY = Math.floor(minTY / CHUNK_SIZE), maxCY = Math.floor(maxTY / CHUNK_SIZE);
     const visible = [];
-    for (let cy = minCY; cy <= maxCY; cy++) for (let cx = minCX; cx <= maxCX; cx++) {
-      visible.push(this.generator.getChunk(cx, cy));
-    }
-    for (let y = minTY; y <= maxTY; y++) for (let x = minTX; x <= maxTX; x++) {
-      const chunkX = Math.floor(x / CHUNK_SIZE), chunkY = Math.floor(y / CHUNK_SIZE);
-      const chunk = this.generator.getChunk(chunkX, chunkY);
-      const localX = ((x % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
-      const localY = ((y % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
-      this.drawTile(x, y, chunk.tiles[localY * CHUNK_SIZE + localX]);
+    for (let cy = minCY; cy <= maxCY; cy++) {
+      for (let cx = minCX; cx <= maxCX; cx++) {
+        const chunk = this.generator.getChunk(cx, cy);
+        visible.push(chunk);
+        const surface = this.createChunkSurface(chunk);
+        ctx.drawImage(surface, cx * CHUNK_PIXELS, cy * CHUNK_PIXELS);
+      }
     }
 
     const objects = [];
@@ -240,7 +276,7 @@ export class WorldRenderer {
       if (object.x > camera.x - halfW - 42 && object.x < camera.x + halfW + 42 &&
           object.y > camera.y - halfH - 42 && object.y < camera.y + halfH + 42) objects.push(object);
     }
-    objects.sort((a, b) => a.y - b.y || a.x - b.x);
+    if (objects.length > 1) objects.sort((a, b) => a.y - b.y || a.x - b.x);
     for (const object of objects) this.drawObject(object);
     ctx.textAlign = "center";
     ctx.font = "6px ui-monospace,monospace";
