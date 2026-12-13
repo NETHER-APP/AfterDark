@@ -65,12 +65,12 @@ export class TouchControls {
       if (MOVE_KEYS.has(key) || ACTION_KEYS.has(key)) event.preventDefault();
       if (MOVE_KEYS.has(key)) this.keys.add(key);
       if (event.repeat) return;
-      if (key === "e") this.onAction("chop");
+      if (key === "e") this.onAction("chopStart");
       else if (key === "f") this.onAction("attack");
       else if (key === " ") this.onAction("jump");
     };
-    this.onKeyUp = (event) => this.keys.delete(event.key.toLowerCase());
-    this.onBlur = () => { this.keys.clear(); this.move.x = this.move.y = 0; this.knob.style.transform = "translate(0,0)"; };
+    this.onKeyUp = (event) => { const key = event.key.toLowerCase(); this.keys.delete(key); if (key === "e") this.onAction("chopEnd"); };
+    this.onBlur = () => { this.keys.clear(); this.move.x = this.move.y = 0; this.knob.style.transform = "translate(0,0)"; this.onAction("chopEnd"); };
     window.addEventListener("keydown", this.onKeyDown, { passive: false });
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
