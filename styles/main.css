@@ -177,3 +177,141 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
+
+
+/* Inventory and quick access */
+.objective-strip { top: max(58px, calc(env(safe-area-inset-top) + 48px)); bottom: auto; }
+.quickbar {
+  position: absolute; z-index: 4; left: 50%; bottom: max(13px, env(safe-area-inset-bottom));
+  display: flex; gap: 5px; padding: 5px; transform: translateX(-50%);
+  border: 1px solid rgba(204,221,194,.18); border-radius: 12px;
+  background: rgba(9,17,12,.62); box-shadow: 0 8px 22px rgba(0,0,0,.2);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+.quick-slot {
+  position: relative; width: 42px; height: 43px; display: grid; place-items: center;
+  border: 1px solid rgba(204,221,194,.12); border-radius: 8px;
+  background: rgba(27,40,29,.78); color: var(--text); cursor: pointer;
+}
+.quick-slot.active { border-color: rgba(193,220,145,.55); background: rgba(53,72,42,.72); }
+.quick-slot span { font-size: 18px; line-height: 1; }
+.quick-slot kbd {
+  position: absolute; top: 2px; left: 4px; color: #aab69f;
+  font: 7px ui-monospace, monospace; background: transparent;
+}
+.quick-slot small { position: absolute; right: 3px; bottom: 2px; color: #dfe9d5; font: 7px ui-monospace, monospace; }
+.inventory-open { color: var(--accent); font-size: 18px; }
+.inventory-overlay[hidden] { display: none; }
+.inventory-overlay {
+  position: absolute; z-index: 8; inset: 0; display: grid; place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: rgba(4,9,6,.72); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+}
+.inventory-window {
+  width: min(880px, 96vw); max-height: min(88dvh, 620px); overflow: hidden;
+  display: flex; flex-direction: column; border: 1px solid rgba(202,222,189,.2);
+  border-radius: 17px; background: linear-gradient(155deg, rgba(24,36,27,.98), rgba(11,19,14,.98));
+  box-shadow: 0 22px 70px rgba(0,0,0,.5);
+}
+.inventory-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 16px 10px; border-bottom: 1px solid var(--line);
+}
+.inventory-header small { color: var(--muted); font: 8px ui-monospace, monospace; letter-spacing: .18em; }
+.inventory-header h2 { margin: 3px 0 0; font-size: 17px; letter-spacing: .14em; }
+.inventory-header-right { display: flex; align-items: center; gap: 12px; }
+.currency-pill {
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px;
+  color: #e3ce8b; background: rgba(10,17,12,.55); font: 10px ui-monospace, monospace;
+}
+.inventory-header-right > button {
+  width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 9px;
+  background: rgba(13,22,16,.8); color: #e8eee4; font-size: 22px; cursor: pointer;
+}
+.inventory-tabs { display: flex; align-items: center; gap: 5px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.inventory-tabs button {
+  min-height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px;
+  background: transparent; color: #9da995; font: 8px ui-monospace, monospace; letter-spacing: .1em;
+  cursor: pointer;
+}
+.inventory-tabs button.active { border-color: rgba(193,220,145,.2); background: rgba(125,159,91,.13); color: var(--accent); }
+.inventory-tabs [data-sort-inventory] { margin-left: auto; border-color: var(--line); color: #c4d0bd; }
+.inventory-tab-panel { min-height: 0; overflow: auto; padding: 13px 14px; }
+.inventory-tab-panel[hidden] { display: none; }
+.inventory-workspace { display: grid; grid-template-columns: minmax(0,1fr) 238px; gap: 14px; }
+.section-label {
+  display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px;
+  color: #9caa95; font: 8px ui-monospace, monospace; letter-spacing: .14em;
+}
+.inventory-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; }
+.inventory-slot {
+  position: relative; aspect-ratio: 1.12; min-width: 0; display: grid; place-items: center;
+  border: 1px solid rgba(190,211,177,.13); border-radius: 9px;
+  background: rgba(7,14,10,.48); color: var(--text); cursor: pointer;
+}
+.inventory-slot.selected { border-color: rgba(193,220,145,.7); background: rgba(93,124,66,.2); box-shadow: inset 0 0 0 1px rgba(193,220,145,.12); }
+.inventory-slot.empty { background: rgba(7,14,10,.24); }
+.slot-icon { font-size: clamp(17px,2.6vw,25px); line-height: 1; }
+.inventory-slot > small { position: absolute; right: 5px; bottom: 4px; color: #e8ebdf; font: 9px ui-monospace, monospace; }
+.inventory-slot > i { position: absolute; left: 4px; bottom: 4px; max-width: 70%; overflow: hidden; color: #84917f; font: normal 6px ui-monospace, monospace; text-overflow: ellipsis; white-space: nowrap; }
+.empty-mark { color: rgba(193,211,181,.2); font-size: 22px; }
+.inventory-side { display: flex; flex-direction: column; gap: 10px; }
+.equipment-card, .item-detail-card {
+  padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: rgba(6,13,9,.38);
+}
+.equipment-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid rgba(204,221,194,.08); }
+.equipment-row span { color: #82907c; font: 7px ui-monospace, monospace; }
+.equipment-row strong { color: #dce6d5; font-size: 9px; text-align: right; }
+.item-detail-card { flex: 1; min-height: 125px; }
+.item-detail-card h3 { margin: 9px 0 5px; color: #eaf0e5; font-size: 13px; }
+.item-detail-card p { margin: 0 0 8px; color: #a6b19f; font-size: 9px; line-height: 1.5; }
+.item-detail-card small { color: #8d9a85; font: 7px ui-monospace, monospace; }
+.item-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; margin-top: 12px; }
+.item-actions button, .recipe-row button {
+  min-height: 29px; border: 1px solid rgba(193,220,145,.2); border-radius: 7px;
+  background: rgba(75,100,55,.24); color: #dce8d3; font: 7px ui-monospace, monospace;
+  letter-spacing: .04em; cursor: pointer;
+}
+.item-actions button:disabled { opacity: .3; cursor: default; }
+.inventory-footer {
+  display: flex; justify-content: space-between; padding: 9px 15px;
+  border-top: 1px solid var(--line); color: #82907c; font: 7px ui-monospace, monospace; letter-spacing: .1em;
+}
+.inventory-footer i { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: #9fca76; }
+.recipe-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.recipe-row {
+  display: grid; grid-template-columns: 36px minmax(0,1fr) 58px; align-items: center; gap: 9px;
+  padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(7,14,10,.38);
+}
+.recipe-row > span { font-size: 21px; text-align: center; }
+.recipe-row strong { display: block; color: #e3ebdc; font-size: 10px; }
+.recipe-row small { display: block; margin-top: 3px; color: #9daa96; font-size: 8px; }
+.recipe-row p { margin: 5px 0 0; color: #87947f; font: 7px ui-monospace, monospace; }
+.objective-strip { z-index: 2; }
+#rotateOverlay { z-index: 12; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .inventory-window { max-height: 94dvh; }
+  .inventory-header { padding: 8px 12px 6px; }
+  .inventory-tab-panel { padding: 8px 12px; }
+  .inventory-slot { aspect-ratio: 1.2; }
+  .inventory-workspace { grid-template-columns: minmax(0,1fr) 210px; gap: 9px; }
+  .recipe-list { gap: 5px; }
+  .recipe-row { padding: 7px; }
+}
+@media (max-width: 650px) and (orientation: landscape) {
+  .inventory-workspace { grid-template-columns: minmax(0,1fr) 190px; gap: 8px; }
+  .inventory-grid { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
+  .inventory-slot { aspect-ratio: 1.05; }
+  .inventory-side { gap: 6px; }
+  .equipment-card, .item-detail-card { padding: 7px; }
+  .quick-slot { width: 36px; height: 37px; }
+  .objective-strip { display: none; }
+}
+@media (orientation: portrait) {
+  .quickbar { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inventory-overlay, .inventory-window, .quick-slot { transition: none !important; }
+}
