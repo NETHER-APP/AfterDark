@@ -274,11 +274,12 @@ function triggerAction(action) {
     if (trader) { npcDialog.open(); stopChopHold(); return; }
     const plant = findNearbyObject(["berryBush", "mushroom"], 48);
     if (plant) {
+      const itemId = plant.type === "mushroom" ? "mushroom" : "berries";
       const amount = plant.type === "berryBush" ? 3 : 1;
-      const added = inventory.add("berries", amount).added;
+      const added = inventory.add(itemId, amount).added;
       if (added > 0) {
         removedObjects.add(plant.id);
-        showToast("Buah liar dikumpulkan · +" + added);
+        showToast((plant.type === "mushroom" ? "Jamur hutan" : "Buah liar") + " dikumpulkan · +" + added);
         refreshInventory();
       } else showToast("Tas penuh. Kosongkan inventory dahulu.");
       return;
