@@ -244,112 +244,171 @@ export class WorldRenderer {
 
   drawPlayer(player) {
     const c = this.ctx;
-    const moving = player.state === "walk";
     const phase = player.animationTime;
-    const stride = moving ? Math.sin(phase * 13) : 0;
-    const bob = moving ? Math.abs(Math.sin(phase * 13)) * 1.2 : Math.sin(phase * 2.1) * 0.45;
+    const moving = player.state === "walk";
+    const walking = phase * 11.5;
+    const stride = moving ? Math.sin(walking) : 0;
+    const idleBreath = player.state === "idle" ? Math.sin(phase * 2.2) * 0.55 : 0;
+    const bob = moving ? Math.abs(Math.sin(walking)) * 1.15 : idleBreath;
     const jumpProgress = player.jumpTime > 0 ? 1 - player.jumpTime / player.jumpDuration : 0;
-    const jumpLift = player.jumpTime > 0 ? Math.sin(jumpProgress * Math.PI) * 12 : 0;
+    const jumpLift = player.jumpTime > 0 ? Math.sin(jumpProgress * Math.PI) * 13 : 0;
     const x = Math.round(player.x);
     const y = Math.round(player.y - jumpLift);
+    const side = player.facing === "left" || player.facing === "right";
+    const back = player.facing === "up";
+    const mirror = player.facing === "left" ? -1 : 1;
+    const action = player.action;
+    const actionDuration = action?.type === "chop" ? 0.72 : 0.48;
+    const actionProgress = action ? Math.min(1, action.time / actionDuration) : 0;
+    const impactFlash = action && actionProgress > 0.36 && actionProgress < 0.56;
 
     c.save();
     c.fillStyle = "rgba(5,12,8,.34)";
     c.beginPath();
-    c.ellipse(x, player.y + 7, player.jumpTime > 0 ? 7 : 10, player.jumpTime > 0 ? 2.5 : 3.5, 0, 0, Math.PI * 2);
+    c.ellipse(x, player.y + 7, player.jumpTime > 0 ? 7 : 10, player.jumpTime > 0 ? 2.3 : 3.4, 0, 0, Math.PI * 2);
     c.fill();
     c.translate(x, y + bob);
+    c.scale(mirror, 1);
 
-    const legA = Math.round(stride * 2);
+    // Small backpack silhouette and straps.
+    c.fillStyle = "#604d38";
+    c.fillRect(-8, -11, 4, 9);
+    c.fillStyle = "#94714b";
+    c.fillRect(-8, -10, 3, 6);
+    c.fillStyle = "#d2ad74";
+    c.fillRect(-7, -9, 1, 2);
+
+    // Feet and boots use alternating step poses.
+    const legA = moving ? Math.round(stride * 2.3) : 0;
     const legB = -legA;
-    c.fillStyle = "#202a27";
-    c.fillRect(-5, 0 + legA, 4, 6);
-    c.fillRect(1, 0 + legB, 4, 6);
-    c.fillStyle = "#463b30";
-    c.fillRect(-6, 4 + legA, 5, 3);
-    c.fillRect(1, 4 + legB, 5, 3);
+    c.fillStyle = "#26302c";
+    c.fillRect(-5, -1 + legA, 4, 7);
+    c.fillRect(1, -1 + legB, 4, 7);
+    c.fillStyle = "#47392e";
+    c.fillRect(-6, 4 + legA, 6, 3);
+    c.fillRect(1, 4 + legB, 6, 3);
+    c.fillStyle = "#a07b52";
+    c.fillRect(-5, 4 + legA, 2, 1);
+    c.fillRect(2, 4 + legB, 2, 1);
 
-    c.fillStyle = "#174d4b";
-    c.fillRect(-7, -12, 14, 13);
-    c.fillStyle = "#23726a";
-    c.fillRect(-6, -11, 12, 10);
-    c.fillStyle = "#3a9180";
-    c.fillRect(-5, -10, 3, 5);
-    c.fillStyle = "#173f40";
-    c.fillRect(4, -10, 2, 8);
-    c.fillStyle = "#aa8056";
-    c.fillRect(-2, -13, 4, 3);
+    // Teal jacket with collar, seams and a dark lower hem.
+    c.fillStyle = "#123e3e";
+    c.fillRect(-8, -14, 16, 14);
+    c.fillStyle = "#1d625c";
+    c.fillRect(-7, -13, 14, 11);
+    c.fillStyle = "#2d8273";
+    c.fillRect(-6, -12, 4, 7);
+    c.fillStyle = "#174b49";
+    c.fillRect(3, -12, 3, 8);
+    c.fillStyle = "#b78f64";
+    c.fillRect(-2, -14, 4, 3);
+    c.fillStyle = "#c5b18a";
+    c.fillRect(0, -11, 1, 7);
+    c.fillStyle = "#0e302f";
+    c.fillRect(-7, -2, 14, 2);
 
-    const side = player.facing === "left" || player.facing === "right";
-    const back = player.facing === "up";
-    c.fillStyle = "#e2b98e";
-    c.fillRect(-5, -24, 10, 11);
-    c.fillStyle = "#d3a77e";
-    c.fillRect(-5, -17, 10, 4);
-    c.fillStyle = "#563927";
-    c.fillRect(-6, -26, 12, 5);
-    c.fillRect(-6, -23, 3, 7);
-    c.fillRect(3, -23, 3, 7);
-    c.fillRect(-3, -28, 7, 3);
-    c.fillStyle = "#755038";
-    c.fillRect(-2, -27, 5, 2);
+    // Arms swing while walking and brace during actions.
+    const armSwing = moving ? stride * 2.2 : 0;
+    const armLift = action ? (action.type === "chop" ? -2 : 1) : 0;
+    c.save();
+    c.translate(-8, -11);
+    c.rotate(moving ? -stride * 0.16 : 0);
+    c.fillStyle = "#15504b"; c.fillRect(-1, 0, 4, 7);
+    c.fillStyle = "#d7a77e"; c.fillRect(-1, 5, 4, 4);
+    c.restore();
+    c.save();
+    c.translate(7, -11);
+    c.rotate(action ? -0.25 - armLift * 0.08 : armSwing * 0.09);
+    c.fillStyle = "#1a5c55"; c.fillRect(-1, 0, 4, 7);
+    c.fillStyle = "#dfb38b"; c.fillRect(-1, 5, 4, 4);
+    c.restore();
+
+    // Face orientation: rear view hides the eyes, side view shows one eye.
+    c.fillStyle = "#b98261";
+    c.fillRect(-6, -25, 2, 4);
+    c.fillRect(4, -25, 2, 4);
+    c.fillStyle = "#e5bd94";
+    c.fillRect(-5, -27, 10, 13);
+    c.fillStyle = "#d7a77f";
+    c.fillRect(-5, -17, 10, 3);
+    c.fillStyle = "#c18f6b";
+    c.fillRect(4, -22, 1, 4);
+
+    // Hair silhouette, crown, side locks and highlighted fringe.
+    c.fillStyle = "#38281f";
+    c.fillRect(-7, -29, 14, 6);
+    c.fillRect(-7, -27, 3, 8);
+    c.fillRect(4, -27, 3, 8);
+    c.fillRect(-5, -31, 10, 3);
+    c.fillStyle = "#60412d";
+    c.fillRect(-4, -30, 7, 2);
+    c.fillRect(-3, -26, 5, 2);
+    c.fillStyle = "#805537";
+    c.fillRect(-3, -29, 3, 1);
     if (!back) {
-      c.fillStyle = "#30251f";
-      if (side) c.fillRect(player.facing === "left" ? -3 : 1, -20, 2, 2);
+      c.fillStyle = "#2b211c";
+      if (side) c.fillRect(2, -22, 2, 2);
       else {
-        c.fillRect(-3, -20, 2, 2);
-        c.fillRect(2, -20, 2, 2);
+        c.fillRect(-3, -22, 2, 2);
+        c.fillRect(2, -22, 2, 2);
       }
-      c.fillStyle = "#ad7159";
-      if (!side) c.fillRect(-1, -16, 2, 1);
+      c.fillStyle = "#9c654e";
+      if (!side) c.fillRect(-1, -17, 2, 1);
+      c.fillStyle = "#f0d0a8";
+      c.fillRect(-4, -24, 2, 1);
+      if (!side) c.fillRect(2, -24, 2, 1);
     }
 
-    const armSwing = moving ? stride * 2 : 0;
-    c.fillStyle = "#d9ad83";
-    c.fillRect(-9, -10 + armSwing, 3, 7);
-    c.fillRect(6, -10 - armSwing, 3, 7);
-    c.fillStyle = "#1b5652";
-    c.fillRect(-8, -12 + armSwing, 3, 5);
-    c.fillRect(5, -12 - armSwing, 3, 5);
+    // Small directional dust puffs on a walking cycle.
+    if (moving && Math.sin(walking) > 0.93) {
+      c.fillStyle = "rgba(204,215,184,.48)";
+      c.fillRect(-10, 5, 2, 1);
+      c.fillRect(8, 4, 2, 1);
+    }
 
-    if (player.action) {
-      const progress = Math.min(1, player.action.time / (player.action.type === "chop" ? 0.72 : 0.48));
-      const facingAngle = player.facing === "up" ? 0 : player.facing === "right" ? Math.PI / 2 :
-        player.facing === "down" ? Math.PI : -Math.PI / 2;
+    // Tool / blade swing has an anticipation, impact and recovery phase.
+    if (action) {
+      const windup = actionProgress < 0.38 ? actionProgress / 0.38 : 1;
+      const recovery = actionProgress > 0.68 ? (actionProgress - 0.68) / 0.32 : 0;
+      const angle = action.type === "chop"
+        ? (-2.35 + windup * 0.45 + Math.max(0, actionProgress - 0.38) * 3.6 - recovery * 0.28)
+        : (-1.75 + actionProgress * 2.55);
       c.save();
-      c.translate(7, -9);
-      const swingAngle = player.action.type === "chop"
-        ? -0.95 + progress * 1.9
-        : -1.35 + progress * 2.25;
-      c.rotate(facingAngle + swingAngle);
-      if (player.action.type === "chop") {
-        c.fillStyle = "#785438";
-        c.fillRect(-1, -13, 2, 13);
-        c.fillStyle = "#bec8bf";
-        c.fillRect(-4, -15, 7, 5);
-        c.fillStyle = "#65736b";
-        c.fillRect(1, -14, 2, 3);
+      c.translate(8, -10);
+      c.rotate(angle);
+      if (action.type === "chop") {
+        c.fillStyle = "#5b3c28"; c.fillRect(-1, -16, 3, 17);
+        c.fillStyle = "#8b6743"; c.fillRect(-2, -8, 2, 7);
+        c.fillStyle = "#aeb9b2"; c.fillRect(-5, -19, 10, 5);
+        c.fillStyle = "#d6dfd7"; c.fillRect(-4, -19, 7, 2);
+        c.fillStyle = "#57675f"; c.fillRect(3, -18, 2, 4);
       } else {
-        c.fillStyle = "#7a644a";
-        c.fillRect(-1, -10, 2, 8);
-        c.fillStyle = "#c8d5cb";
-        c.fillRect(-1, -20, 2, 11);
-        c.fillRect(-3, -17, 2, 5);
+        c.fillStyle = "#6b5037"; c.fillRect(-1, -11, 2, 9);
+        c.fillStyle = "#d3ddd5"; c.fillRect(-1, -23, 2, 13);
+        c.fillRect(-3, -20, 2, 5);
+        c.fillStyle = "#87958b"; c.fillRect(0, -22, 1, 10);
+        c.fillStyle = "#8b6845"; c.fillRect(-3, -4, 6, 3);
       }
       c.restore();
-      if (player.action.type === "attack") {
-        c.strokeStyle = "rgba(220,238,213,.78)";
-        c.lineWidth = 1.5;
+      if (action.type === "attack") {
+        c.strokeStyle = impactFlash ? "rgba(238,246,219,.95)" : "rgba(220,238,213,.55)";
+        c.lineWidth = impactFlash ? 2 : 1;
         c.beginPath();
-        c.arc(0, -11, 17, -1.9 + progress * 0.3, -0.45 + progress * 1.25);
+        c.arc(0, -13, 19, -1.95 + actionProgress * 0.2, -0.58 + actionProgress * 1.35);
         c.stroke();
+      }
+      if (impactFlash) {
+        c.fillStyle = "rgba(225,239,207,.8)";
+        c.fillRect(12, -19, 2, 2);
+        c.fillRect(15, -13, 2, 2);
+        c.fillRect(10, -7, 2, 2);
       }
     }
 
     if (player.jumpTime > 0) {
-      c.fillStyle = "rgba(226,239,207,.7)";
-      c.fillRect(-8, -30, 2, 2);
-      c.fillRect(7, -27, 2, 2);
+      c.fillStyle = "rgba(226,239,207,.68)";
+      c.fillRect(-9, -33, 2, 2);
+      c.fillRect(8, -30, 2, 2);
     }
     c.restore();
   }
