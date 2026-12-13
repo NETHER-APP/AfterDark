@@ -62,7 +62,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v8/,
+assert.match(read("service-worker.js"), /afterdark-web-v9/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
@@ -162,8 +162,8 @@ assert.equal(testPlayer.state, "idle");
 testPlayer.update(0.1, 1, 0);
 assert.ok(testPlayer.x > 0, "Player movement did not update world position.");
 assert.equal(testPlayer.startAction("chop", "validation-tree"), true);
-assert.equal(testPlayer.action.duration, 0.82);
-assert.equal(testPlayer.action.impactAt, 0.43);
+assert.equal(testPlayer.action.duration, 0.94);
+assert.equal(testPlayer.action.impactAt, 0.48);
 const chopEvents = testPlayer.update(0.44, 0, 0);
 assert.ok(chopEvents.some((event) => event.type === "chop"),
   "Chop action did not produce its animation hit event.");
