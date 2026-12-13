@@ -457,11 +457,18 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .npc-upgrade-card { padding:12px;border:1px solid #596b50;background:#263327; }
 .npc-upgrade-card p { color:#bdc8b4;font-size:11px;line-height:1.45; }
 .npc-content button:disabled { opacity:.4; }
-.chop-action { position:relative; overflow:hidden; }
-.chop-action::after {
-  content:"";position:absolute;left:0;bottom:0;height:4px;width:calc(var(--hold-progress,0) * 100%);
-  background:#d8c47c;transition:width .04s linear;
+.chop-action { position:relative; overflow:visible; isolation:isolate; }
+.chop-action::before {
+  content:"";position:absolute;inset:-4px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from -90deg,#e6d18b 0turn calc(var(--hold-progress,0) * 1turn),rgba(230,209,139,.13) 0turn);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+  opacity:0;transition:opacity .12s linear;
 }
+.chop-action.is-holding::before { opacity:1; }
+.chop-action.is-holding { border-color:#e6d18b; box-shadow:0 0 0 2px rgba(230,209,139,.16),0 0 16px rgba(230,209,139,.18); }
+.chop-action.is-holding .action-glyph { transform:rotate(-12deg) scale(.94); }
+.chop-action .action-glyph { transition:transform .12s ease; }
 @media (max-width:700px) and (orientation:landscape) {
   .character-portrait { display:grid; }
   .currency-chip { min-height:32px;padding:0 6px;font-size:9px; }
