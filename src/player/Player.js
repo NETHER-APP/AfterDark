@@ -130,6 +130,16 @@ export class Player {
     return true;
   }
 
+  startChopSwing() {
+    if (this.action) return false;
+    const swingSeed = Math.abs(Math.sin((this.x * 0.071 + this.y * 0.113 + this.animationTime * 19.7) * 12.9898));
+    this.action = {
+      type: "chop", targetId: null, time: 0, hit: false, swingSeed,
+      duration: 0.72, impactAt: 0.24
+    };
+    return true;
+  }
+
   jump() {
     if (this.jumpTime > 0 || this.energy < 5) return false;
     this.jumpTime = this.jumpDuration;
