@@ -485,7 +485,8 @@ export class WorldRenderer {
     const jumpProgress = player.jumpTime > 0 ? 1 - player.jumpTime / player.jumpDuration : 0;
     const jumpEase = jumpProgress < 0.5 ? 2 * jumpProgress * jumpProgress : 1 - Math.pow(-2 * jumpProgress + 2, 2) / 2;
     const jumpLift = player.jumpTime > 0 ? Math.sin(jumpEase * Math.PI) * 15 : 0;
-    const idleSway = !moving && !player.action ? Math.sin(phase * 1.35) * 0.035 : 0;\n    const bob = player.jumpTime > 0 ? -jumpLift * 0.06 : strideLift + idleBreath;
+    const idleSway = !moving && !player.action ? Math.sin(phase * 1.35) * 0.035 : 0;
+    const bob = player.jumpTime > 0 ? -jumpLift * 0.06 : strideLift + idleBreath;
     const action = player.action;
     const actionProgress = action ? Math.min(1, action.time / action.duration) : 0;
     const smooth = (value) => value * value * (3 - 2 * value);
