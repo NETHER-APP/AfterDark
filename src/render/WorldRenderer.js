@@ -227,6 +227,132 @@ export class WorldRenderer {
     c.restore();
   }
 
+  drawShelter(o) {
+    const c = this.ctx, x = Math.round(o.x), y = Math.round(o.y);
+    const level = Math.max(0, this.shelterLevel || 0);
+    const condition = Math.max(0, Math.min(100, this.shelterCondition ?? 100));
+    const expansion = Math.max(0, Math.min(2, this.shelterExpansion || 0));
+    const facilities = this.shelterFacilities || {};
+    const abandoned = o.type === "abandonedCabin";
+    const roofTone = abandoned ? "#343b34" : level >= 2 ? "#344d3d" : "#49392d";
+    const wallTone = abandoned ? "#665b48" : "#9a7048";
+    const wallLight = abandoned ? "#81735a" : "#c0925c";
+
+    // Ground footprint, foundation stones and a readable front porch.
+    c.fillStyle = "rgba(5,11,7,.28)";
+    c.fillRect(x - 34 - expansion * 3, y + 12, 68 + expansion * 6, 8);
+    c.fillStyle = "#4d5144";
+    c.fillRect(x - 20, y + 7, 40, 6);
+    c.fillStyle = "#777968";
+    for (let i = 0; i < 5; i++) c.fillRect(x - 18 + i * 9, y + 8, 6, 3);
+
+    // Main timber walls with individual logs and corner posts.
+    c.fillStyle = "#302a23"; c.fillRect(x - 19, y - 13, 38, 27);
+    c.fillStyle = wallTone; c.fillRect(x - 17, y - 12, 34, 24);
+    c.fillStyle = wallLight;
+    for (let row = 0; row < 6; row++) {
+      const yy = y - 10 + row * 4;
+      c.fillRect(x - 16, yy, 32, 1);
+      c.fillStyle = row % 2 ? "#755438" : "#b18453";
+      c.fillRect(x - 15 + (row % 2 ? 3 : 0), yy + 2, 24, 1);
+      c.fillStyle = wallLight;
+    }
+    c.fillStyle = "#5c402e";
+    c.fillRect(x - 19, y - 13, 4, 27); c.fillRect(x + 15, y - 13, 4, 27);
+    c.fillStyle = "#c29a65";
+    c.fillRect(x - 18, y - 12, 2, 23); c.fillRect(x + 16, y - 12, 2, 23);
+
+    // Deep roof silhouette, layered shingle rows and highlighted eaves.
+    c.fillStyle = "#252a24"; c.fillRect(x - 24, y - 23, 48, 13);
+    c.fillStyle = roofTone; c.fillRect(x - 22, y - 25, 44, 12);
+    c.fillStyle = level >= 2 ? "#54704e" : "#71513a";
+    c.fillRect(x - 20, y - 24, 40, 3);
+    c.fillStyle = level >= 2 ? "#789064" : "#9b7047";
+    for (let row = 0; row < 3; row++) {
+      c.fillRect(x - 19 + (row % 2) * 3, y - 20 + row * 3, 37 - (row % 2) * 3, 1);
+    }
+    c.fillStyle = "#c19a64"; c.fillRect(x - 24, y - 13, 48, 2);
+    c.fillStyle = "#3b3027";
+    c.fillRect(x - 3, y - 24, 6, 4);
+
+    // Chimney and soft animated smoke.
+    c.fillStyle = "#514b40"; c.fillRect(x + 11, y - 31, 7, 12);
+    c.fillStyle = "#8b7860"; c.fillRect(x + 10, y - 32, 9, 3);
+    const smoke = (this.frame || 0) * 0.035;
+    c.fillStyle = "rgba(205,211,190,.28)";
+    c.fillRect(x + 14 + Math.sin(smoke) * 2, y - 37 - (this.frame % 18) * .22, 3, 3);
+    c.fillRect(x + 16 + Math.sin(smoke + 1) * 3, y - 42 - (this.frame % 24) * .18, 2, 2);
+
+    // Warm window, wooden frame and a tiny interior glow.
+    c.fillStyle = "#4b3528"; c.fillRect(x + 7, y - 8, 8, 9);
+    c.fillStyle = "#e1b96e"; c.fillRect(x + 8, y - 7, 6, 7);
+    c.fillStyle = "#f5d99a"; c.fillRect(x + 9, y - 6, 2, 3);
+    c.fillStyle = "#65452e"; c.fillRect(x + 11, y - 7, 1, 7); c.fillRect(x + 8, y - 4, 6, 1);
+
+    // Recessed door, handle, steps and small entrance canopy.
+    c.fillStyle = "#332a22"; c.fillRect(x - 5, y - 2, 10, 15);
+    c.fillStyle = "#65452f"; c.fillRect(x - 4, y - 1, 8, 13);
+    c.fillStyle = "#987044"; c.fillRect(x - 3, y, 6, 11);
+    c.fillStyle = "#e1c17b"; c.fillRect(x + 2, y + 5, 1, 2);
+    c.fillStyle = "#4b392b"; c.fillRect(x - 7, y - 4, 14, 3);
+    c.fillStyle = "#9d7549"; c.fillRect(x - 6, y - 5, 12, 1);
+    c.fillStyle = "#68685a"; c.fillRect(x - 7, y + 13, 14, 3);
+
+    // Small awning, support posts and condition wear.
+    c.fillStyle = "#61452f"; c.fillRect(x - 22, y - 17, 44, 3);
+    c.fillStyle = "#b18a55"; c.fillRect(x - 20, y - 18, 40, 2);
+    c.fillStyle = "#634a32"; c.fillRect(x - 20, y - 16, 2, 18); c.fillRect(x + 18, y - 16, 2, 18);
+    if (condition < 70) {
+      c.fillStyle = "#3a3027"; c.fillRect(x - 14, y - 21, 5, 2); c.fillRect(x + 18, y - 12, 4, 2);
+    }
+    if (condition < 40) {
+      c.fillStyle = "#4a3a2c"; c.fillRect(x - 17, y - 8, 4, 2); c.fillRect(x + 7, y + 9, 5, 2);
+      c.fillStyle = "#8d7656"; c.fillRect(x - 23, y - 24, 5, 2);
+    }
+
+    // Expansion rooms attach to the same footprint instead of floating beside it.
+    if (expansion > 0) {
+      c.fillStyle = "#382d24"; c.fillRect(x + 17, y - 8, 21, 22);
+      c.fillStyle = wallTone; c.fillRect(x + 19, y - 6, 17, 18);
+      c.fillStyle = "#75543a"; c.fillRect(x + 17, y - 13, 22, 7);
+      c.fillStyle = "#a47b4d"; c.fillRect(x + 19, y - 14, 18, 2);
+      c.fillStyle = "#4b3528"; c.fillRect(x + 25, y + 1, 7, 10);
+      if (expansion > 1) {
+        c.fillStyle = "#382d24"; c.fillRect(x - 39, y - 6, 22, 20);
+        c.fillStyle = wallTone; c.fillRect(x - 37, y - 4, 18, 16);
+        c.fillStyle = "#75543a"; c.fillRect(x - 41, y - 12, 24, 7);
+        c.fillStyle = "#a47b4d"; c.fillRect(x - 39, y - 13, 20, 2);
+      }
+    }
+
+    // Player-built facilities are visibly attached to the shelter yard.
+    if (facilities.storage) {
+      c.fillStyle = "#493729"; c.fillRect(x - 31, y + 5, 10, 10);
+      c.fillStyle = "#a77b49"; c.fillRect(x - 30, y + 4, 8, 3);
+      c.fillStyle = "#d2ad74"; c.fillRect(x - 27, y + 8, 2, 6);
+    }
+    if (facilities.workbench) {
+      c.fillStyle = "#624631"; c.fillRect(x + 22, y + 11, 13, 3);
+      c.fillStyle = "#9b754a"; c.fillRect(x + 24, y + 14, 2, 5); c.fillRect(x + 32, y + 14, 2, 5);
+      c.fillStyle = "#c4c5ad"; c.fillRect(x + 26, y + 8, 5, 3);
+    }
+    if (facilities.rainCollector) {
+      c.fillStyle = "#465d57"; c.fillRect(x - 31, y - 20, 8, 12);
+      c.fillStyle = "#9ab4a5"; c.fillRect(x - 32, y - 21, 10, 2);
+      c.fillStyle = "#6da5a6"; c.fillRect(x - 29, y - 15, 4, 4);
+    }
+    if (level >= 3) {
+      c.fillStyle = "#d2b779"; c.fillRect(x - 25, y - 27, 50, 2);
+      c.fillStyle = "#718a58"; c.fillRect(x - 25, y + 16, 4, 5); c.fillRect(x + 21, y + 16, 4, 5);
+      c.fillStyle = "#d8c18b"; c.fillRect(x - 2, y - 30, 4, 2);
+    }
+    if (abandoned) {
+      c.fillStyle = "rgba(32,42,34,.42)";
+      c.fillRect(x - 18, y - 22, 36, 5);
+      c.fillStyle = "#6e765d"; c.fillRect(x - 22, y + 15, 3, 2); c.fillRect(x + 19, y - 18, 3, 2);
+    }
+  }
+
   drawObject(o) {
     const c = this.ctx, x = o.x, y = o.y;
     const v = this.generator.random(o.tx, o.ty, 402);
@@ -286,58 +412,7 @@ export class WorldRenderer {
       c.fillStyle = "#916a43"; c.fillRect(x - 6, y - 4, 12, 3);
       c.fillStyle = "#c19a61"; c.fillRect(x - 8, y - 1, 3, 4); c.fillRect(x + 5, y - 1, 3, 4);
     } else if (o.type === "cabin" || o.type === "abandonedCabin") {
-      this.shadow(x, y, 42);
-      c.fillStyle = "#49372d"; c.fillRect(x - 17, y - 10, 34, 23);
-      c.fillStyle = "#302a28"; c.fillRect(x - 20, y - 17, 40, 13);
-      c.fillStyle = "#654638"; c.fillRect(x - 12, y - 26, 24, 8);
-      c.fillStyle = "#96744c"; c.fillRect(x - 14, y - 8, 28, 18);
-      c.fillStyle = "#725337";
-      for (let row = 0; row < 4; row++) c.fillRect(x - 13, y - 3 + row * 3, 26, 1);
-      c.fillStyle = "#3c2d26"; c.fillRect(x - 4, y - 1, 8, 12);
-      c.fillStyle = "#78928a"; c.fillRect(x + 7, y - 3, 5, 5);
-      if (o.type === "cabin" && (this.shelterLevel || 0) > 0) {
-        c.fillStyle = "#b18a55"; c.fillRect(x - 22, y - 18, 44, 4);
-        c.fillStyle = "#d0b47a"; c.fillRect(x - 19, y - 21, 38, 3);
-        if (this.shelterLevel >= 2) {
-          c.fillStyle = "#6c8a70"; c.fillRect(x - 22, y + 10, 44, 4);
-          c.fillStyle = "#9eb27b"; c.fillRect(x - 18, y + 14, 36, 2);
-        }
-        if (this.shelterLevel >= 3) {
-          c.fillStyle = "#c3a56a"; c.fillRect(x - 24, y - 24, 48, 3);
-          c.fillStyle = "#4c684e"; c.fillRect(x - 24, y + 16, 4, 6); c.fillRect(x + 20, y + 16, 4, 6);
-        }
-      }
-      if (o.type === "cabin" && (this.shelterExpansion || 0) > 0) {
-        c.fillStyle = "#49372d"; c.fillRect(x + 14, y - 5, 18, 18);
-        c.fillStyle = "#96744c"; c.fillRect(x + 17, y - 3, 13, 14);
-        c.fillStyle = "#302a28"; c.fillRect(x + 12, y - 9, 22, 6);
-        c.fillStyle = "#725337"; c.fillRect(x + 18, y + 2, 3, 8);
-        if (this.shelterExpansion >= 2) {
-          c.fillStyle = "#49372d"; c.fillRect(x - 32, y - 3, 16, 16);
-          c.fillStyle = "#96744c"; c.fillRect(x - 29, y - 1, 12, 11);
-          c.fillStyle = "#302a28"; c.fillRect(x - 34, y - 7, 20, 6);
-        }
-      }
-      const facilities = this.shelterFacilities || {};
-      if (o.type === "cabin" && facilities.storage) {
-        c.fillStyle = "#49372d"; c.fillRect(x - 27, y + 8, 10, 8);
-        c.fillStyle = "#a47a48"; c.fillRect(x - 26, y + 7, 8, 3);
-        c.fillStyle = "#d0ae70"; c.fillRect(x - 23, y + 9, 2, 6);
-      }
-      if (o.type === "cabin" && facilities.workbench) {
-        c.fillStyle = "#624631"; c.fillRect(x + 21, y + 12, 12, 3);
-        c.fillRect(x + 23, y + 15, 2, 5); c.fillRect(x + 30, y + 15, 2, 5);
-        c.fillStyle = "#c19a61"; c.fillRect(x + 24, y + 10, 6, 2);
-      }
-      if (o.type === "cabin" && facilities.rainCollector) {
-        c.fillStyle = "#4b625b"; c.fillRect(x - 29, y - 17, 8, 10);
-        c.fillStyle = "#8aa9a0"; c.fillRect(x - 28, y - 18, 6, 2);
-        c.fillStyle = "#79a8b0"; c.fillRect(x - 27, y - 13, 4, 4);
-      }
-      if (o.type === "cabin" && (this.shelterCondition ?? 100) < 45) {
-        c.fillStyle = "#49372d"; c.fillRect(x - 12, y - 20, 7, 2);
-        c.fillRect(x + 7, y + 7, 6, 2);
-      }
+      this.drawShelter(o);
     } else if (o.type === "campfire") {
       this.shadow(x, y, 21);
       c.fillStyle = "#6f5239"; c.fillRect(x - 7, y - 2, 14, 4);
@@ -405,12 +480,12 @@ export class WorldRenderer {
     const moving = speedRatio > 0.06;
     const walking = phase * (8.5 + speedRatio * 5.5);
     const stride = moving ? Math.sin(walking) * speedRatio : 0;
-    const strideLift = moving ? Math.max(0, Math.cos(walking * 2)) * 1.15 * speedRatio : 0;
-    const idleBreath = !moving && player.state !== "jump" ? Math.sin(phase * 2.15) * 0.48 : 0;
+    const strideLift = moving ? Math.max(0, Math.cos(walking * 2)) * 1.65 * speedRatio : 0;
+    const idleBreath = !moving && player.state !== "jump" ? Math.sin(phase * 2.15) * 0.72 : 0;
     const jumpProgress = player.jumpTime > 0 ? 1 - player.jumpTime / player.jumpDuration : 0;
     const jumpEase = jumpProgress < 0.5 ? 2 * jumpProgress * jumpProgress : 1 - Math.pow(-2 * jumpProgress + 2, 2) / 2;
     const jumpLift = player.jumpTime > 0 ? Math.sin(jumpEase * Math.PI) * 15 : 0;
-    const bob = player.jumpTime > 0 ? -jumpLift * 0.06 : strideLift + idleBreath;
+    const idleSway = !moving && !player.action ? Math.sin(phase * 1.35) * 0.035 : 0;\n    const bob = player.jumpTime > 0 ? -jumpLift * 0.06 : strideLift + idleBreath;
     const action = player.action;
     const actionProgress = action ? Math.min(1, action.time / action.duration) : 0;
     const smooth = (value) => value * value * (3 - 2 * value);
@@ -446,7 +521,7 @@ export class WorldRenderer {
     c.ellipse(x, player.y + 7, player.jumpTime > 0 ? 7 : 10, player.jumpTime > 0 ? 2.3 : 3.4, 0, 0, Math.PI * 2);
     c.fill();
     c.translate(x, y + bob + bodyDrop);
-    c.rotate(bodyLean * (player.facing === "left" ? -1 : 1));
+    c.rotate((bodyLean + idleSway) * (player.facing === "left" ? -1 : 1));
     c.scale(mirror, 1);
 
     // Small backpack silhouette and straps.
