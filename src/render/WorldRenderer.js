@@ -72,10 +72,77 @@ export class WorldRenderer {
         tileCode === 1 ? "#71624a" : "#385840";
       ctx.fillRect(wx, wy, TILE_SIZE, TILE_SIZE);
     }
-    const r = this.generator.random(tileX, tileY, 911);
-    if (tileCode === 5 && r > 0.77 && (this.frame % 90) < 45) {
-      ctx.fillStyle = "rgba(138,178,160,.55)";
-      ctx.fillRect(wx + 3 + Math.floor(r * 7), wy + 4 + Math.floor(r * 5), 3, 1);
+
+    // Deterministic micro-details are painted into the cached chunk surface.
+    // Global tile coordinates keep the pattern stable across chunk boundaries.
+    const detail = this.generator.random(tileX, tileY, 911);
+    const variant = this.generator.random(tileX, tileY, 912);
+    const accent = this.generator.random(tileX, tileY, 913);
+    const px = 1 + Math.floor(detail * 11);
+    const py = 1 + Math.floor(variant * 11);
+
+    if (tileCode === 0) {
+      const palette = biome === "wetland"
+        ? ["#52765a", "#78936a", "#385c4c"]
+        : biome === "highland"
+          ? ["#87906b", "#b0a47a", "#596b54"]
+          : biome === "meadow"
+            ? ["#729653", "#a1ad68", "#496b43"]
+            : ["#557b4b", "#8da45c", "#34583d"];
+      ctx.fillStyle = palette[0];
+      ctx.fillRect(wx + px, wy + py, 2, 1);
+      ctx.fillStyle = palette[1];
+      ctx.fillRect(wx + ((px + 6) % 13), wy + ((py + 4) % 13), 1, 2);
+      if (detail > 0.72) {
+        ctx.fillStyle = palette[2];
+        ctx.fillRect(wx + ((px + 3) % 14), wy + ((py + 7) % 14), 2, 1);
+      }
+      if (biome === "meadow" && accent > 0.91) {
+        ctx.fillStyle = accent > 0.965 ? "#d6bd79" : "#c6a4a0";
+        ctx.fillRect(wx + px, wy + py - 1, 1, 1);
+        ctx.fillStyle = "#78965a";
+        ctx.fillRect(wx + px, wy + py, 1, 2);
+      }
+      if (biome === "wetland" && accent > 0.84) {
+        ctx.fillStyle = "rgba(34,61,49,.34)";
+        ctx.fillRect(wx + ((px + 5) % 14), wy + ((py + 2) % 14), 2, 2);
+      }
+    } else if (tileCode === 1 || tileCode === 2 || tileCode === 3) {
+      const base = tileCode === 1 ? "#a28b65" : tileCode === 2 ? "#d0bd8b" : "#71806a";
+      const shade = tileCode === 1 ? "#514a3c" : tileCode === 2 ? "#a28f65" : "#3d594b";
+      ctx.fillStyle = base;
+      ctx.fillRect(wx + px, wy + py, 2, 1);
+      ctx.fillRect(wx + ((px + 7) % 14), wy + ((py + 5) % 14), 1, 1);
+      if (detail > 0.52) {
+        ctx.fillStyle = shade;
+        ctx.fillRect(wx + ((px + 3) % 14), wy + ((py + 8) % 14), 1, 2);
+      }
+      if (tileCode === 2 && accent > 0.78) {
+        ctx.fillStyle = "#e4d4a4";
+        ctx.fillRect(wx + ((px + 2) % 14), wy + ((py + 3) % 14), 2, 1);
+      }
+      if (tileCode === 3 && accent > 0.72) {
+        ctx.fillStyle = "rgba(35,55,43,.35)";
+        ctx.fillRect(wx + ((px + 4) % 13), wy + ((py + 6) % 13), 2, 2);
+      }
+    } else if (tileCode === 4) {
+      ctx.fillStyle = "#aeb7a8";
+      ctx.fillRect(wx + px, wy + py, 2, 1);
+      ctx.fillStyle = "#4a554f";
+      ctx.fillRect(wx + ((px + 5) % 13), wy + ((py + 6) % 13), 2, 1);
+      if (detail > 0.45) {
+        ctx.fillStyle = "#626d65";
+        ctx.fillRect(wx + ((px + 2) % 13), wy + ((py + 3) % 13), 1, 3);
+      }
+      if (accent > 0.78) {
+        ctx.fillStyle = "#c2c6b8";
+        ctx.fillRect(wx + ((px + 8) % 13), wy + ((py + 1) % 13), 2, 1);
+      }
+    } else if (tileCode === 5 && detail > 0.38) {
+      ctx.fillStyle = "rgba(151,190,174,.58)";
+      ctx.fillRect(wx + px, wy + py, 3, 1);
+      ctx.fillStyle = "rgba(27,66,67,.42)";
+      ctx.fillRect(wx + ((px + 5) % 13), wy + ((py + 7) % 13), 2, 1);
     }
   }
 
