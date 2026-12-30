@@ -66,3 +66,16 @@ The service worker precaches the app shell, gameplay modules, and texture atlas.
 - Devices reporting six or fewer CPU threads, or memory at or below 4 GB, use a lower canvas pixel ratio and a 24 FPS render cadence; other devices are capped at 1.5× and 30 FPS.
 - Player collision checks read cached chunk tile arrays and inspect only chunks near the player, avoiding repeated biome/noise sampling across a large neighborhood.
 - Texture atlas image data is loaded once, cropped into nine reusable panels, then used as CanvasPattern objects.
+
+
+## 2.5D terrain materials
+
+The world remains top-down, but the renderer adds a restrained 2.5D surface treatment: pixel bevels under a consistent upper-left light direction, layered object shadows, and the existing Y-sorted object/player pass for foreground occlusion.
+
+Terrain materials are project-authored and use four aligned atlases:
+- Albedo: `world-atlas.svg`
+- Tangent-space normal data: `world-normal.svg`
+- Roughness: `world-roughness.svg`
+- Ambient occlusion: `world-ao.svg`
+
+The current Canvas 2D renderer blends these maps into the cached chunk surfaces. This is a lightweight PBR-style/baked-light approximation, not a full per-pixel real-time PBR shader. Maps are loaded once, chunk surfaces are invalidated after loading, and the existing 48-surface LRU limit remains in place. The world grid, collision, procedural placement, and gameplay coordinates are unchanged.
