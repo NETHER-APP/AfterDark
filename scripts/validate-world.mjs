@@ -66,6 +66,12 @@ assert.match(rendererSource, /globalCompositeOperation = "multiply"/,
   "Roughness/AO material blending is missing.");
 assert.match(rendererSource, /Pixel bevels create a restrained raised-surface cue/,
   "2.5D terrain relief pass is missing.");
+assert.match(rendererSource, /applySunlight\\(width, height\\)/,
+  "Directional sunlight pass is missing.");
+assert.match(rendererSource, /castTreeShadow\\(x, y/,
+  "Directional tree canopy shadows are missing.");
+assert.match(rendererSource, /createRadialGradient\\(0, 0, 2, 0, 0, 27 \\* scale\\)/,
+  "Soft tree-shadow falloff is missing.");
 assert.ok(read("service-worker.js").includes("world-atlas.svg"),
   "Service worker must cache the atlas.");
 assert.ok(rendererSource.includes("createChunkSurface(chunk)"),
@@ -76,7 +82,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v21/,
+assert.match(read("service-worker.js"), /afterdark-web-v23/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
