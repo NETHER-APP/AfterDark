@@ -125,7 +125,7 @@ const worldB = new WorldGenerator(seed);
 const bNeg = worldB.getChunk(-1, -1);
 const b10 = worldB.getChunk(1, 0);
 const b00 = worldB.getChunk(0, 0);
-const comparable = (chunk) => ({ tiles: Array.from(chunk.tiles), objects: chunk.objects });
+const comparable = (chunk) => ({ tiles: Array.from(chunk.tiles), objects: chunk.objects, details: chunk.details });
 
 assert.deepEqual(comparable(a00), comparable(b00), "Chunk (0,0) changed with load order.");
 assert.deepEqual(comparable(a10), comparable(b10), "Chunk (1,0) changed with load order.");
@@ -134,6 +134,18 @@ assert.deepEqual(comparable(aNeg), comparable(bNeg), "Negative chunk changed wit
 for (const chunk of [a00, a10, aNeg]) {
   assert.equal(chunk.tiles.length, CHUNK_SIZE * CHUNK_SIZE);
   for (const tile of chunk.tiles) assert.ok(tile >= 0 && tile <= 5, "Unknown terrain tile code.");
+  assert.ok(Array.isArray(chunk.details), "Chunk must expose procedural ground instances.");
+  assert.ok(chunk.details.length > 0, "Chunk must contain deterministic ground detail instances.");
+  for (const detail of chunk.details) {
+    assert.ok(["grass", "flower", "moss", "reed", "pebble", "leaf", "twig"].includes(detail.type),
+      "Unknown procedural ground instance: " + detail.type);
+    assert.ok(detail.x >= chunk.cx * CHUNK_SIZE * TILE_SIZE &&
+      detail.x < (chunk.cx + 1) * CHUNK_SIZE * TILE_SIZE,
+      "Ground instance assigned outside chunk X.");
+    assert.ok(detail.y >= chunk.cy * CHUNK_SIZE * TILE_SIZE &&
+      detail.y < (chunk.cy + 1) * CHUNK_SIZE * TILE_SIZE,
+      "Ground instance assigned outside chunk Y.");
+  }
   for (const object of chunk.objects) {
     assert.equal(Math.floor(object.tx / CHUNK_SIZE), chunk.cx, "Object assigned to wrong chunk X.");
     assert.equal(Math.floor(object.ty / CHUNK_SIZE), chunk.cy, "Object assigned to wrong chunk Y.");
