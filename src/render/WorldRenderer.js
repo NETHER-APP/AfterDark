@@ -243,10 +243,29 @@ export class WorldRenderer {
     c.fillRect(x - width * 0.34 + 3, y + 5, width * 0.68, 3);
   }
 
+  castTreeShadow(x, y, scale = 1) {
+    const c = this.ctx;
+    c.save();
+    c.translate(Math.round(x + 10 * scale), Math.round(y + 8 * scale));
+    c.rotate(0.16);
+    const edge = c.createRadialGradient(0, 0, 2, 0, 0, 27 * scale);
+    edge.addColorStop(0, "rgba(4,10,7,.28)");
+    edge.addColorStop(0.58, "rgba(4,10,7,.17)");
+    edge.addColorStop(1, "rgba(4,10,7,0)");
+    c.fillStyle = edge;
+    c.beginPath();
+    c.ellipse(0, 0, 27 * scale, 8 * scale, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "rgba(4,10,7,.10)";
+    c.fillRect(-15 * scale, -2 * scale, 28 * scale, 4 * scale);
+    c.restore();
+  }
+
   drawTree(o) {
     const c = this.ctx, x = o.x, y = o.y;
     const pine = o.type === "pine", willow = o.type === "willow", birch = o.type === "birch", apple = o.type === "appleTree";
     const dead = o.type === "deadTree", variant = this.generator.random(o.tx, o.ty, 411);
+    this.castTreeShadow(x, y, dead ? 0.68 : 1);
     this.shadow(x, y, 27);
     c.fillStyle = birch ? "#b7ad8c" : "#624631";
     c.fillRect(x - 3, y - 5, 7, 16);
@@ -925,6 +944,31 @@ export class WorldRenderer {
     c.restore();
   }
 
+  applySunlight(width, height) {
+    const ctx = this.ctx;
+    const w = this.canvas.width, h = this.canvas.height;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 0.105;
+    const sunlight = ctx.createLinearGradient(0, 0, w * 0.92, h * 0.78);
+    sunlight.addColorStop(0, "rgba(255,226,164,.9)");
+    sunlight.addColorStop(0.38, "rgba(224,211,153,.34)");
+    sunlight.addColorStop(1, "rgba(122,157,151,.12)");
+    ctx.fillStyle = sunlight;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.075;
+    const ambient = ctx.createLinearGradient(0, 0, 0, h);
+    ambient.addColorStop(0, "rgba(255,255,255,1)");
+    ambient.addColorStop(0.72, "rgba(235,241,226,1)");
+    ambient.addColorStop(1, "rgba(72,88,73,.72)");
+    ctx.fillStyle = ambient;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
   applyColorGrade(width, height) {
     const ctx = this.ctx;
     const w = this.canvas.width, h = this.canvas.height;
@@ -1031,6 +1075,7 @@ export class WorldRenderer {
       ctx.fillStyle = "#f3df9c"; ctx.fillRect(-1, -1, 2, 2);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.applySunlight(width, height);
     this.applyColorGrade(width, height);
     this.onFrame(this.generator.getStatsAt(Math.floor(camera.x / TILE_SIZE), Math.floor(camera.y / TILE_SIZE)));
   }
