@@ -216,6 +216,49 @@ export class WorldGenerator {
       }
     }
 
+    // Lightweight decorative instances are separate from gameplay objects.
+    // Their global-tile hashes make placement stable across reloads and chunk edges.
+    const details = [];
+    for (let ly = 0; ly < CHUNK_SIZE; ly++) {
+      for (let lx = 0; lx < CHUNK_SIZE; lx++) {
+        const tx = cx * CHUNK_SIZE + lx, ty = cy * CHUNK_SIZE + ly;
+        const tile = tiles[ly * CHUNK_SIZE + lx];
+        const biome = this.biomeAt(tx, ty);
+        const roll = this.random(tx, ty, 1201);
+        const variant = this.random(tx, ty, 1202);
+        const offsetX = 2 + this.random(tx, ty, 1203) * 12;
+        const offsetY = 2 + this.random(tx, ty, 1204) * 12;
+        let chance = tile === TILE_CODES.grass ? 0.17 :
+          tile === TILE_CODES.mud ? 0.19 :
+          tile === TILE_CODES.sand ? 0.075 :
+          tile === TILE_CODES.stone ? 0.10 : 0;
+        if (biome === "wetland" && tile === TILE_CODES.grass) chance += 0.035;
+        if (roll >= chance) continue;
+        let type;
+        if (tile === TILE_CODES.water) continue;
+        if (tile === TILE_CODES.grass) {
+          type = biome === "wetland"
+            ? (variant < 0.48 ? "reed" : variant < 0.76 ? "moss" : "leaf")
+            : biome === "meadow"
+              ? (variant < 0.42 ? "grass" : variant < 0.78 ? "flower" : "leaf")
+              : (variant < 0.48 ? "grass" : variant < 0.72 ? "moss" : "twig");
+        } else if (tile === TILE_CODES.mud) {
+          type = variant < 0.58 ? "moss" : "reed";
+        } else if (tile === TILE_CODES.sand) {
+          type = "pebble";
+        } else {
+          type = variant < 0.7 ? "pebble" : "moss";
+        }
+        details.push({
+          type,
+          x: tx * TILE_SIZE + offsetX,
+          y: ty * TILE_SIZE + offsetY,
+          variant: Math.floor(this.random(tx, ty, 1205) * 3),
+          scale: 0.75 + this.random(tx, ty, 1206) * 0.5
+        });
+      }
+    }
+
     const minGX = this.floorDiv(cx * CHUNK_SIZE - 8, 4);
     const maxGX = this.floorDiv((cx + 1) * CHUNK_SIZE + 8, 4);
     const minGY = this.floorDiv(cy * CHUNK_SIZE - 8, 4);
@@ -271,7 +314,7 @@ export class WorldGenerator {
     }
 
     objects.sort((a, b) => a.y - b.y || a.x - b.x);
-    const chunk = { cx, cy, tiles, objects };
+    const chunk = { cx, cy, tiles, objects, details };
     this.cache.set(key, chunk);
     if (this.cache.size > 180) this.cache.delete(this.cache.keys().next().value);
     return chunk;
