@@ -925,6 +925,45 @@ export class WorldRenderer {
     c.restore();
   }
 
+  applyColorGrade(width, height) {
+    const ctx = this.ctx;
+    const w = this.canvas.width, h = this.canvas.height;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    // Forest-film grade: restrained cool green shadows, warm sunlight,
+    // and a subtle edge falloff. Kept as a single screen-space pass.
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.105;
+    const shadowWash = ctx.createLinearGradient(0, 0, 0, h);
+    shadowWash.addColorStop(0, "#8eaa83");
+    shadowWash.addColorStop(0.55, "#78947b");
+    shadowWash.addColorStop(1, "#536c68");
+    ctx.fillStyle = shadowWash;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 0.075;
+    const sunWash = ctx.createLinearGradient(0, 0, w * 0.82, h);
+    sunWash.addColorStop(0, "#f2d39a");
+    sunWash.addColorStop(0.48, "#c7c98d");
+    sunWash.addColorStop(1, "#789d83");
+    ctx.fillStyle = sunWash;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.12;
+    const vignette = ctx.createRadialGradient(
+      w * 0.5, h * 0.46, Math.min(w, h) * 0.22,
+      w * 0.5, h * 0.5, Math.max(w, h) * 0.72
+    );
+    vignette.addColorStop(0, "rgba(255,255,255,0)");
+    vignette.addColorStop(1, "rgba(31,48,37,0.72)");
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
   render(camera, width, height, dpr = 1, player = null) {
     const ctx = this.ctx;
     if (!width || !height) return;
@@ -992,6 +1031,7 @@ export class WorldRenderer {
       ctx.fillStyle = "#f3df9c"; ctx.fillRect(-1, -1, 2, 2);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.applyColorGrade(width, height);
     this.onFrame(this.generator.getStatsAt(Math.floor(camera.x / TILE_SIZE), Math.floor(camera.y / TILE_SIZE)));
   }
 }
