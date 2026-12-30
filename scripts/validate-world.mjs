@@ -66,11 +66,11 @@ assert.match(rendererSource, /globalCompositeOperation = "multiply"/,
   "Roughness/AO material blending is missing.");
 assert.match(rendererSource, /Pixel bevels create a restrained raised-surface cue/,
   "2.5D terrain relief pass is missing.");
-assert.match(rendererSource, /applySunlight\\(width, height\\)/,
+assert.match(rendererSource, /applySunlight\(width, height\)/,
   "Directional sunlight pass is missing.");
-assert.match(rendererSource, /castTreeShadow\\(x, y/,
+assert.match(rendererSource, /castTreeShadow\(x, y/,
   "Directional tree canopy shadows are missing.");
-assert.match(rendererSource, /createRadialGradient\\(0, 0, 2, 0, 0, 27 \\* scale\\)/,
+assert.match(rendererSource, /createRadialGradient\(0, 0, 2, 0, 0, 27 \* scale\)/,
   "Soft tree-shadow falloff is missing.");
 assert.ok(read("service-worker.js").includes("world-atlas.svg"),
   "Service worker must cache the atlas.");
