@@ -55,6 +55,17 @@ assert.match(atlas, /width="640" height="640"/, "Each atlas panel must be 640px 
 const rendererSource = read("src/render/WorldRenderer.js");
 assert.ok(rendererSource.includes("world-atlas.svg"),
   "Renderer is not wired to the 2048 texture atlas.");
+for (const map of ["world-normal.svg", "world-roughness.svg", "world-ao.svg"]) {
+  assert.ok(fs.existsSync(path.join(root, "assets/textures", map)), "Missing PBR material map: " + map);
+  assert.ok(rendererSource.includes(map), "Renderer is not wired to " + map);
+  assert.ok(read("service-worker.js").includes(map), "Service worker must cache " + map);
+}
+assert.match(rendererSource, /globalCompositeOperation = "soft-light"/,
+  "Normal-map lighting blend is missing.");
+assert.match(rendererSource, /globalCompositeOperation = "multiply"/,
+  "Roughness/AO material blending is missing.");
+assert.match(rendererSource, /Pixel bevels create a restrained raised-surface cue/,
+  "2.5D terrain relief pass is missing.");
 assert.ok(read("service-worker.js").includes("world-atlas.svg"),
   "Service worker must cache the atlas.");
 assert.ok(rendererSource.includes("createChunkSurface(chunk)"),
@@ -65,7 +76,7 @@ assert.ok(rendererSource.includes("ctx.drawImage(surface"),
   "Visible terrain chunks must be drawn from cached surfaces.");
 assert.match(read("src/main.js"), /lowEndDevice/,
   "Canvas resolution must adapt to low-end devices.");
-assert.match(read("service-worker.js"), /afterdark-web-v20/,
+assert.match(read("service-worker.js"), /afterdark-web-v21/,
   "Service worker cache must be refreshed for the gameplay modules.");
 assert.ok(read("service-worker.js").includes("TouchControls.js"),
   "Touch controls must be precached for offline play.");
