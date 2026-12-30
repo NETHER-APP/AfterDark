@@ -505,6 +505,62 @@ export class WorldRenderer {
     }
   }
 
+  drawGroundInstance(instance, context) {
+    const c = context;
+    const x = Math.round(instance.x), y = Math.round(instance.y);
+    const v = instance.variant || 0;
+    const s = instance.scale || 1;
+    c.save();
+    c.translate(x, y);
+    c.scale(s, s);
+    if (instance.type === "grass") {
+      c.fillStyle = v === 0 ? "#426c43" : v === 1 ? "#66894b" : "#8da15a";
+      c.fillRect(-2, -1, 1, 4);
+      c.fillRect(1, -2, 1, 5);
+      c.fillRect(3, 0, 1, 3);
+      c.fillStyle = "#b1bd72";
+      c.fillRect(1, -2, 1, 1);
+    } else if (instance.type === "flower") {
+      c.fillStyle = "#547747";
+      c.fillRect(0, 0, 1, 4);
+      c.fillStyle = v === 0 ? "#d5b77a" : v === 1 ? "#c98e91" : "#e2d4ad";
+      c.fillRect(-1, -2, 3, 2);
+      c.fillStyle = "#f0dca0";
+      c.fillRect(0, -2, 1, 1);
+    } else if (instance.type === "moss") {
+      c.fillStyle = "#58734d";
+      c.fillRect(-2, 0, 3, 1);
+      c.fillRect(0, -1, 3, 2);
+      c.fillStyle = "#8b9b60";
+      c.fillRect(-1, -1, 1, 1);
+    } else if (instance.type === "reed") {
+      c.fillStyle = "#637c4c";
+      c.fillRect(-1, -3, 1, 5);
+      c.fillRect(1, -4, 1, 6);
+      c.fillStyle = "#a2a66a";
+      c.fillRect(-1, -4, 1, 1);
+      c.fillRect(1, -5, 1, 1);
+    } else if (instance.type === "pebble") {
+      c.fillStyle = v === 0 ? "#777e72" : v === 1 ? "#9b927b" : "#59645e";
+      c.fillRect(-2, 0, 3, 2);
+      c.fillStyle = "#c1bba2";
+      c.fillRect(-1, 0, 1, 1);
+    } else if (instance.type === "leaf") {
+      c.fillStyle = v === 0 ? "#9a9b5c" : v === 1 ? "#b18a52" : "#71864c";
+      c.fillRect(-2, 0, 3, 1);
+      c.fillRect(0, -1, 2, 1);
+      c.fillStyle = "rgba(35,54,36,.5)";
+      c.fillRect(0, 1, 2, 1);
+    } else if (instance.type === "twig") {
+      c.fillStyle = "#70543a";
+      c.fillRect(-2, 0, 5, 1);
+      c.fillRect(1, -1, 1, 1);
+      c.fillStyle = "#a07a50";
+      c.fillRect(-1, 0, 2, 1);
+    }
+    c.restore();
+  }
+
   createChunkSurface(chunk) {
     const key = chunk.cx + "," + chunk.cy;
     const cached = this.chunkSurfaces.get(key);
@@ -531,6 +587,9 @@ export class WorldRenderer {
         const worldX = chunk.cx * CHUNK_SIZE + x;
         this.drawTile(worldX, worldY, chunk.tiles[row + x], context);
       }
+    }
+    for (const instance of chunk.details || []) {
+      this.drawGroundInstance(instance, context);
     }
     context.setTransform(1, 0, 0, 1, 0, 0);
     this.chunkSurfaces.set(key, surface);
