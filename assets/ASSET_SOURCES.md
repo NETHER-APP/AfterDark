@@ -10,6 +10,15 @@ The nine panels are pinewood grass, meadow grass, wetland grass, highland grass,
 
 The original canvas-drawn trees, rocks, cabins, campfire, ruins, cave, and small props remain separate renderer assets for now.
 
+## Original PBR-style material maps
+
+The terrain renderer now includes project-authored, aligned material atlases:
+- `world-normal.svg` — stylized tangent-space normal data for surface variation.
+- `world-roughness.svg` — per-material roughness values (water is smoother than soil and stone).
+- `world-ao.svg` — low-contrast ambient-occlusion shading.
+
+All three use the same 2048×2048 layout, 640×640 panels, and 704-pixel cell stride as the albedo atlas. The current Canvas 2D renderer blends these maps into cached chunk surfaces as a lightweight PBR-style approximation; they are not yet consumed by a full real-time shader.
+
 ## Selected external asset foundation — not yet imported
 
 ### Mini Meadow — myobln
