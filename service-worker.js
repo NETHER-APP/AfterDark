@@ -1,4 +1,4 @@
-const CACHE_NAME = "afterdark-web-v20";
+const CACHE_NAME = "afterdark-web-v21";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -16,7 +16,10 @@ const APP_SHELL = [
   "./src/ui/FullscreenController.js",
   "./src/ui/InventoryUI.js",
   "./src/ui/NPCDialog.js",
-  "./assets/textures/world-atlas.svg"
+  "./assets/textures/world-atlas.svg",
+  "./assets/textures/world-normal.svg",
+  "./assets/textures/world-roughness.svg",
+  "./assets/textures/world-ao.svg"
 ];
 
 self.addEventListener("install", (event) => {
