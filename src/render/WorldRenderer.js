@@ -1,6 +1,11 @@
 import { TILE_SIZE, CHUNK_SIZE, CHUNK_PIXELS } from "../world/WorldGenerator.js";
 
 const ATLAS_FILE = "../../assets/textures/world-atlas.svg";
+const MATERIAL_ATLASES = {
+  normal: "../../assets/textures/world-normal.svg",
+  roughness: "../../assets/textures/world-roughness.svg",
+  ao: "../../assets/textures/world-ao.svg"
+};
 const CELL_SIZE = 640;
 const CELL_STRIDE = 704;
 const ATLAS_CELLS = {
@@ -23,6 +28,8 @@ export class WorldRenderer {
     this.onFrame = onFrame;
     this.onAssetsReady = onAssetsReady;
     this.textures = new Map();
+    this.materialMaps = new Map();
+    this.assetsReady = false;
     this.chunkSurfaces = new Map();
     this.maxCachedSurfaces = 48;
     this.frame = 0;
@@ -46,11 +53,48 @@ export class WorldRenderer {
         );
         this.textures.set(key, this.ctx.createPattern(texture, "repeat"));
       }
-      this.chunkSurfaces.clear();
-      this.onAssetsReady();
+      this.loadMaterialAtlases();
     };
     image.onerror = () => console.warn("AFTERDARK texture atlas failed to load.");
     image.src = new URL(ATLAS_FILE, import.meta.url).href;
+  }
+
+  loadMaterialAtlases() {
+    const entries = Object.entries(MATERIAL_ATLASES);
+    Promise.all(entries.map(([kind, source]) => new Promise((resolve) => {
+      const image = new Image();
+      image.decoding = "async";
+      image.onload = () => resolve([kind, image]);
+      image.onerror = () => {
+        console.warn("AFTERDARK " + kind + " material map failed to load.");
+        resolve([kind, null]);
+      };
+      image.src = new URL(source, import.meta.url).href;
+    }))).then((loaded) => {
+      for (const [kind, image] of loaded) {
+        if (!image) continue;
+        for (const [key, [column, row]] of Object.entries(ATLAS_CELLS)) {
+          const texture = document.createElement("canvas");
+          texture.width = CELL_SIZE;
+          texture.height = CELL_SIZE;
+          const textureContext = texture.getContext("2d");
+          textureContext.imageSmoothingEnabled = false;
+          textureContext.drawImage(
+            image,
+            column * CELL_STRIDE, row * CELL_STRIDE, CELL_SIZE, CELL_SIZE,
+            0, 0, CELL_SIZE, CELL_SIZE
+          );
+          const maps = this.materialMaps.get(key) || {};
+          maps[kind] = this.ctx.createPattern(texture, "repeat");
+          this.materialMaps.set(key, maps);
+        }
+      }
+      this.chunkSurfaces.clear();
+      if (!this.assetsReady) {
+        this.assetsReady = true;
+        this.onAssetsReady();
+      }
+    });
   }
 
   textureKey(tileType, biome) {
@@ -71,6 +115,33 @@ export class WorldRenderer {
         tileCode === 3 ? "#46594d" : tileCode === 2 ? "#9b8a60" :
         tileCode === 1 ? "#71624a" : "#385840";
       ctx.fillRect(wx, wy, TILE_SIZE, TILE_SIZE);
+    }
+
+    // Material maps are blended once into the cached chunk surface.
+    // This is a low-cost PBR-style approximation for the Canvas 2D renderer.
+    const materialKey = this.textureKey(tileCode, biome);
+    const maps = this.materialMaps.get(materialKey);
+    if (maps) {
+      ctx.save();
+      if (maps.normal) {
+        ctx.globalAlpha = 0.13;
+        ctx.globalCompositeOperation = "soft-light";
+        ctx.fillStyle = maps.normal;
+        ctx.fillRect(wx, wy, TILE_SIZE, TILE_SIZE);
+      }
+      if (maps.roughness) {
+        ctx.globalAlpha = tileCode === 5 ? 0.10 : 0.055;
+        ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = maps.roughness;
+        ctx.fillRect(wx, wy, TILE_SIZE, TILE_SIZE);
+      }
+      if (maps.ao) {
+        ctx.globalAlpha = 0.12;
+        ctx.globalCompositeOperation = "multiply";
+        ctx.fillStyle = maps.ao;
+        ctx.fillRect(wx, wy, TILE_SIZE, TILE_SIZE);
+      }
+      ctx.restore();
     }
 
     // Deterministic micro-details are painted into the cached chunk surface.
@@ -144,11 +215,32 @@ export class WorldRenderer {
       ctx.fillStyle = "rgba(27,66,67,.42)";
       ctx.fillRect(wx + ((px + 5) % 13), wy + ((py + 7) % 13), 2, 1);
     }
+
+    // Pixel bevels create a restrained raised-surface cue under top-left light.
+    const relief = this.generator.random(tileX, tileY, 914);
+    if (tileCode !== 5) {
+      ctx.fillStyle = "rgba(235,239,205," + (0.055 + relief * 0.045) + ")";
+      ctx.fillRect(wx, wy, TILE_SIZE, 1);
+      ctx.fillStyle = "rgba(9,17,13," + (0.09 + relief * 0.055) + ")";
+      ctx.fillRect(wx, wy + TILE_SIZE - 1, TILE_SIZE, 1);
+      if (tileCode === 4 && relief > 0.52) {
+        ctx.fillStyle = "rgba(231,235,218,.12)";
+        ctx.fillRect(wx + 1, wy + 1, TILE_SIZE - 2, 1);
+      }
+    } else {
+      ctx.fillStyle = "rgba(179,218,210,.08)";
+      ctx.fillRect(wx, wy, TILE_SIZE, 1);
+    }
   }
 
   shadow(x, y, width = 24) {
-    this.ctx.fillStyle = "rgba(8,15,11,.34)";
-    this.ctx.fillRect(x - width / 2, y + 4, width, 5);
+    const c = this.ctx;
+    c.fillStyle = "rgba(5,12,8,.20)";
+    c.beginPath();
+    c.ellipse(x + 3, y + 7, width * 0.52, 4.2, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "rgba(5,12,8,.18)";
+    c.fillRect(x - width * 0.34 + 3, y + 5, width * 0.68, 3);
   }
 
   drawTree(o) {
